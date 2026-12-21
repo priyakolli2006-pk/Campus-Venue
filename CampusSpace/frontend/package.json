@@ -12,13 +12,16 @@
   "dependencies": {
     "@fullcalendar/react": "^7.2.0",
     "@hookform/resolvers": "^7.0.24",
+    "@types/three": "^0.187.0",
     "framer-motion": "^15.0.3",
+    "gsap": "^3.15.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.94.0",
     "react-router-dom": "^7.6.0",
     "recharts": "^3.11.3",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -3,10 +3,7 @@ import type { UserAccount, UserRole } from '@/types';
 import { INITIAL_USERS } from '@/services/mockData';
 
 export interface LoginCredentials {
-  role: UserRole;
-  identifier?: string;
-  department?: string;
-  email?: string;
+  identifier: string;
   password: string;
   rememberMe?: boolean;
 }
@@ -25,8 +22,14 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const SESSION_KEY = 'campusspace_demo_session_v2';
 const VALID_ROLES: UserRole[] = ['student', 'faculty', 'admin', 'superadmin'];
 
-// Development-only mock credential verification (no backend auth service connected yet).
+// Development-only mock credential verification; never enabled in production builds.
 const DEV_MOCK_PASSCODE = 'demo1234';
+const DEV_DEMO_IDS = new Set([
+  'STU-2026-0412',
+  'FAC-CSE-108',
+  'EMP-ADM-301',
+  'SADM-001',
+]);
 
 function normalizeRole(role: unknown): UserRole | null {
   if (typeof role !== 'string') return null;
@@ -83,57 +86,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = (creds: LoginCredentials): { ok: boolean; error?: string; user?: UserAccount } => {
-    const targetRole = normalizeRole(creds.role);
-    if (!targetRole) {
-      return { ok: false, error: 'Unsupported role selected.' };
+    if (!import.meta.env.DEV) {
+      return {
+        ok: false,
+        error: 'Demo authentication is disabled in production. Connect a backend auth service.',
+      };
     }
 
-    if (!creds.password) {
-      return { ok: false, error: 'Password is required.' };
+    const idTrim = creds.identifier?.trim();
+    if (!idTrim || !creds.password) {
+      return { ok: false, error: 'Institutional ID and password are required.' };
     }
 
-    let matchedAccount: UserAccount | undefined;
+    const normalizedId = idTrim.toUpperCase();
+    const matchedAccount = INITIAL_USERS.find(
+      (u) => u.identifier.toUpperCase() === normalizedId
+    );
 
-    if (targetRole === 'student' || targetRole === 'faculty') {
-      const idTrim = creds.identifier?.trim();
-      if (!idTrim || !creds.department) {
-        return {
-          ok: false,
-          error: `${targetRole === 'student' ? 'Student' : 'Faculty'} ID and Department are required.`,
-        };
-      }
-      matchedAccount = INITIAL_USERS.find(
-        (u) =>
-          u.identifier.toLowerCase() === idTrim.toLowerCase() &&
-          u.department === creds.department
-      );
-    } else {
-      const emailTrim = creds.email?.trim().toLowerCase();
-      const idTrim = creds.identifier?.trim().toLowerCase();
-      if (!emailTrim || !idTrim) {
-        return { ok: false, error: 'Authorized college email and ID are required.' };
-      }
-      matchedAccount = INITIAL_USERS.find(
-        (u) =>
-          u.email.toLowerCase() === emailTrim &&
-          u.identifier.toLowerCase() === idTrim
-      );
-    }
+    const verifiedRole = matchedAccount ? normalizeRole(matchedAccount.role) : null;
 
-    // Verify account exists, is active, password matches, and assigned role matches selected portal
+    // Verify account is an enabled dev demo account, active, has a valid role, and password matches.
     if (
+      !DEV_DEMO_IDS.has(normalizedId) ||
       !matchedAccount ||
       !matchedAccount.active ||
-      matchedAccount.role !== targetRole ||
+      !verifiedRole ||
       creds.password !== DEV_MOCK_PASSCODE
     ) {
       return {
         ok: false,
-        error: 'Invalid credentials or you are not authorized for the selected portal.',
+        error: 'Invalid institutional ID or password.',
       };
     }
 
-    const authenticatedUser: UserAccount = { ...matchedAccount };
+    const authenticatedUser: UserAccount = {
+      ...matchedAccount,
+      role: verifiedRole,
+    };
     setCurrentUser(authenticatedUser);
     persistSession(authenticatedUser, creds.rememberMe);
     return { ok: true, user: authenticatedUser };

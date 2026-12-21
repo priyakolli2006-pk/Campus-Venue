@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { CampusDataProvider } from '@/context/CampusDataContext';
 import { ToastProvider } from '@/components/common/ToastContext';
@@ -8,11 +8,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 // Public Layout & Pages
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { HomePage } from '@/pages/public/HomePage';
-import { VenuesPage } from '@/pages/public/VenuesPage';
 import { VenueDetailsPage } from '@/pages/public/VenueDetailsPage';
-import { FeaturesPage } from '@/pages/public/FeaturesPage';
-import { AboutPage } from '@/pages/public/AboutPage';
-import { ContactPage } from '@/pages/public/ContactPage';
 
 // Auth & Error Pages
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -86,22 +82,22 @@ export const App: React.FC = () => {
         <ToastProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Website */}
+              {/* Public Website — Unified Single-Page + Venue Details */}
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/venues" element={<VenuesPage />} />
+                <Route path="/venues" element={<Navigate to="/#venues" replace />} />
                 <Route path="/venues/:id" element={<VenueDetailsPage />} />
-                <Route path="/features" element={<FeaturesPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/features" element={<Navigate to="/#features" replace />} />
+                <Route path="/about" element={<Navigate to="/#about" replace />} />
+                <Route path="/contact" element={<Navigate to="/#contact" replace />} />
               </Route>
 
               {/* Auth & Error Routes */}
               <Route path="/login" element={<LoginPage />} />
-              <Route path="/login/student" element={<LoginPage initialRole="student" />} />
-              <Route path="/login/faculty" element={<LoginPage initialRole="faculty" />} />
-              <Route path="/login/admin" element={<LoginPage initialRole="admin" />} />
-              <Route path="/login/superadmin" element={<LoginPage initialRole="superadmin" />} />
+              <Route path="/login/student" element={<Navigate to="/login" replace />} />
+              <Route path="/login/faculty" element={<Navigate to="/login" replace />} />
+              <Route path="/login/admin" element={<Navigate to="/login" replace />} />
+              <Route path="/login/superadmin" element={<Navigate to="/login" replace />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/unauthorized" element={<UnauthorizedPage />} />
 

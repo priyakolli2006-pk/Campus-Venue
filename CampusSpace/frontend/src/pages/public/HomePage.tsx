@@ -1,250 +1,520 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
-  Building2,
-  CalendarCheck2,
+  Calendar,
+  CalendarDays,
   CheckCircle2,
+  Clock,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
   ShieldCheck,
+  Users,
   Wrench,
+  Zap,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { useCampusData } from '@/context/CampusDataContext';
+import { useAuth } from '@/context/AuthContext';
 import { VenueCard } from '@/components/shared/VenueCard';
-import { computeVenueAvailability, toIsoDateLocal } from '@/utils/availability';
+import { Button } from '@/components/ui/Button';
+import { computeVenueAvailability, formatReadableDate, toIsoDateLocal } from '@/utils/availability';
+import type { VenueCategory } from '@/types';
+
+const HERO_FEATURES = [
+  { icon: <Clock className="w-4 h-4 text-[#315C50]" />, label: 'Real-Time Availability' },
+  { icon: <ShieldCheck className="w-4 h-4 text-[#315C50]" />, label: 'No Double Booking' },
+  { icon: <Zap className="w-4 h-4 text-[#315C50]" />, label: 'Quick & Easy Booking' },
+  { icon: <Users className="w-4 h-4 text-[#315C50]" />, label: 'For Students & Staff' },
+];
+
+const CATEGORIES: ('All' | VenueCategory)[] = [
+  'All',
+  'Seminar Hall',
+  'Auditorium',
+  'Conference Room',
+  'Meeting Room',
+  'Laboratory',
+  'Sports Facility',
+];
+
+const PLATFORM_FEATURES = [
+  {
+    num: '01',
+    title: 'Real-Time Availability & Conflict Prevention',
+    description:
+      'Live time-slot calculation across venue operating hours, approved reservations, and maintenance blocks prevents overlapping bookings.',
+  },
+  {
+    num: '02',
+    title: 'Role-Based Booking Approvals',
+    description:
+      'Structured Student, Faculty, Admin, and Super Admin workflows keep departmental coordination transparent from request to confirmation.',
+  },
+  {
+    num: '03',
+    title: 'Equipment & Maintenance Tracking',
+    description:
+      'Report projector, audio, or electrical faults directly during events and block affected venues automatically until resolved.',
+  },
+  {
+    num: '04',
+    title: 'Utilization & Schedule Governance',
+    description:
+      'Track venue usage, peak booking hours, and department requests from centralized administrative dashboards.',
+  },
+];
 
 export const HomePage: React.FC = () => {
-  const { venues, bookings, departments } = useCampusData();
-  const featuredVenues = venues.slice(0, 3);
+  const location = useLocation();
+  const { venues, bookings } = useCampusData();
+  const { currentUser } = useAuth();
+  const todayIso = toIsoDateLocal(new Date());
+
+  // Venues section filters
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<'All' | VenueCategory>('All');
+  const [selectedDate, setSelectedDate] = useState(todayIso);
+
+  // Contact form state
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactSubject, setContactSubject] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactError, setContactError] = useState('');
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+
+  // Smooth scroll when navigated to /#section
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = location.hash.replace('#', '');
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [location.hash]);
+
+  const scrollToSection = (id: string) => {
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.replaceState(null, '', `/#${id}`);
+    }
+  };
+
+  const filteredVenues = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return venues
+      .map((venue) => ({
+        venue,
+        availability: computeVenueAvailability(venue, bookings, selectedDate),
+      }))
+      .filter(({ venue }) => {
+        const matchQ =
+          !q ||
+          venue.name.toLowerCase().includes(q) ||
+          venue.code.toLowerCase().includes(q) ||
+          venue.building.toLowerCase().includes(q) ||
+          venue.equipment.some((e) => e.toLowerCase().includes(q));
+        const matchCat = category === 'All' || venue.category === category;
+        return matchQ && matchCat;
+      });
+  }, [venues, bookings, selectedDate, search, category]);
+
+  const bookPath = currentUser
+    ? currentUser.role === 'student' || currentUser.role === 'faculty'
+      ? `/${currentUser.role}/book`
+      : `/${currentUser.role}/venues`
+    : '/login';
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !contactName.trim() ||
+      !contactEmail.trim() ||
+      !contactSubject.trim() ||
+      !contactMessage.trim()
+    ) {
+      setContactError('Please complete all required fields.');
+      return;
+    }
+    setContactError('');
+    setContactSubmitted(true);
+  };
 
   return (
-    <div className="bg-[#F8F5EF]">
-      {/* Architectural Warm Ivory Hero Section */}
-      <section className="relative overflow-hidden bg-[#F8F5EF] border-b border-[#E2E5DC]">
-        {/* Muted sage & champagne organic background shapes */}
-        <div
-          aria-hidden="true"
-          className="hidden lg:block absolute -top-24 -right-24 w-[520px] h-[520px] rounded-full bg-[#E8EDE4] opacity-80"
-        />
-        <div
-          aria-hidden="true"
-          className="hidden lg:block absolute -bottom-20 right-[18%] w-[260px] h-[260px] rounded-full bg-[#D8C3A5]/35"
-        />
-
-        <div className="relative mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="lg:col-span-6"
-          >
-            <p className="inline-block px-3 py-1 rounded-[6px] bg-[#E8EDE4] text-[12px] font-bold uppercase tracking-[0.14em] text-[#315C50] mb-4">
-              SMART CAMPUS VENUE MANAGEMENT
-            </p>
-            <h1 className="text-[36px] sm:text-[46px] font-extrabold text-[#183A37] leading-[1.1] mb-5">
-              Smarter Spaces. Better Campus Experiences.
-            </h1>
-            <p className="text-[16px] sm:text-[17px] text-[#64746B] leading-relaxed mb-8 max-w-xl">
-              Discover real-time venue availability, prevent double bookings, streamline
-              multi-stage approvals, and coordinate equipment maintenance across every
-              seminar hall, auditorium, lab, and sports facility.
-            </p>
-            <div className="flex flex-wrap items-center gap-3.5">
-              <Link to="/venues">
-                <Button variant="primary" size="lg">
+    <div className="bg-[#F8F5EF] text-[#183A37]">
+      {/* 1. HOME — Hero Section + Horizontal Feature Strip */}
+      <section id="home" className="scroll-mt-16 bg-[#FFFFFF] border-b border-[#E2E5DC]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row items-stretch lg:h-[340px]">
+            {/* Left Side (45%) */}
+            <div className="lg:w-[45%] py-8 lg:py-0 lg:pr-8 flex flex-col justify-center">
+              <h1 className="text-[32px] sm:text-[38px] lg:text-[40px] font-bold text-[#183A37] leading-[1.12] tracking-[-0.02em]">
+                Smart Campus
+                <br />
+                Venue Booking System
+              </h1>
+              <p className="mt-2.5 text-[15px] font-semibold text-[#315C50]">
+                Find. Book. Manage.
+              </p>
+              <p className="mt-1.5 text-[14.5px] text-[#64746B]">
+                Reserve campus venues with ease.
+              </p>
+              <div className="mt-5">
+                <a
+                  href="#venues"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection('venues');
+                  }}
+                  className="inline-flex items-center gap-2 h-10 px-5 rounded-[6px] bg-[#183A37] hover:bg-[#315C50] text-[#FFFFFF] text-[14px] font-semibold transition-colors"
+                >
                   <span>Explore Venues</span>
-                  <ArrowRight className="w-4 h-4 text-[#D8C3A5]" />
-                </Button>
-              </Link>
-              <Link to="/features">
-                <Button variant="secondary" size="lg">
-                  Learn More
-                </Button>
-              </Link>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
             </div>
-          </motion.div>
 
-          {/* Blended Architectural Campus Photography */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
-            className="lg:col-span-6 relative"
-          >
-            <div className="relative">
-              <div
-                aria-hidden="true"
-                className="absolute -inset-3 rounded-[28px] bg-[#D8C3A5]/30 -rotate-2"
-              />
+            {/* Right Side (55%) */}
+            <div className="lg:w-[55%] h-[220px] sm:h-[270px] lg:h-full overflow-hidden rounded-tl-[88px] lg:rounded-tl-[140px]">
               <img
                 src="/images/campus-hero.jpg"
-                alt="Modern university campus architecture with green landscaping"
-                className="relative w-full h-[320px] sm:h-[380px] object-cover rounded-[24px] shadow-[0_18px_40px_rgba(24,58,55,0.14)]"
+                alt="University campus architecture"
+                className="w-full h-full object-cover object-center"
               />
             </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Demonstration Campus Infrastructure Statistics */}
-      <section className="py-10 bg-[#183A37] text-white">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#D8C3A5]">
-              DEMONSTRATION INFRASTRUCTURE METRICS
-            </p>
-            <span className="text-[12px] text-white/75">
-              Live values from the active frontend demo dataset
-            </span>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            <div>
-              <p className="text-[28px] font-bold text-white">{venues.length}</p>
-              <p className="text-[13px] text-white/80">Managed Campus Venues</p>
-            </div>
-            <div>
-              <p className="text-[28px] font-bold text-[#D8C3A5]">{departments.length}</p>
-              <p className="text-[13px] text-white/80">Connected Departments</p>
-            </div>
-            <div>
-              <p className="text-[28px] font-bold text-white">{bookings.length}</p>
-              <p className="text-[13px] text-white/80">Tracked Demo Bookings</p>
-            </div>
-            <div>
-              <p className="text-[28px] font-bold text-[#D8C3A5]">4 Roles</p>
-              <p className="text-[13px] text-white/80">Student · Faculty · Admin · Super Admin</p>
-            </div>
           </div>
         </div>
-      </section>
 
-      {/* Featured Venues */}
-      <section className="py-16 bg-[#F8F5EF] border-b border-[#E2E5DC]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div>
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#315C50] mb-1">
-                FEATURED FACILITIES
-              </p>
-              <h2 className="text-[28px] font-bold text-[#183A37]">
-                Explore Campus Venues
-              </h2>
-            </div>
-            <Link to="/venues" className="text-[14px] font-semibold text-[#183A37] hover:text-[#315C50]">
-              View All Venues &rarr;
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {featuredVenues.map((v) => (
-              <VenueCard
-                key={v.id}
-                venue={v}
-                availability={computeVenueAvailability(v, bookings, toIsoDateLocal(new Date()))}
-                selectedDate={toIsoDateLocal(new Date())}
-                detailsPath={`/venues/${v.id}`}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How CampusSpace Works + Equipment Failure Reporting */}
-      <section className="py-16 bg-[#FFFEFB] border-b border-[#E2E5DC]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="bg-[#F8F5EF] border border-[#E2E5DC] rounded-[12px] p-6 sm:p-8">
-            <div className="flex items-center gap-2 text-[#315C50] text-[12px] font-bold uppercase tracking-wider mb-2">
-              <CalendarCheck2 className="w-4 h-4" />
-              <span>How CampusSpace Works</span>
-            </div>
-            <h2 className="text-[22px] font-bold text-[#183A37] mb-4">
-              Structured Booking &amp; Approval Workflow
-            </h2>
-            <ol className="space-y-3 text-[14px] text-[#64746B]">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" />
-                <span><strong className="text-[#183A37]">Discover &amp; Check:</strong> Filter venues by capacity, equipment, and live calendar availability.</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" />
-                <span><strong className="text-[#183A37]">Validate &amp; Submit:</strong> Automatic conflict detection prevents overlapping bookings.</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" />
-                <span><strong className="text-[#183A37]">Review &amp; Confirm:</strong> Faculty review (for students) and Admin approval update the master calendar.</span>
-              </li>
-            </ol>
-          </div>
-
-          <div className="bg-[#F8F5EF] border border-[#E2E5DC] rounded-[12px] p-6 sm:p-8">
-            <div className="flex items-center gap-2 text-[#EA580C] text-[12px] font-bold uppercase tracking-wider mb-2">
-              <Wrench className="w-4 h-4" />
-              <span>Equipment Failure &amp; Maintenance</span>
-            </div>
-            <h2 className="text-[22px] font-bold text-[#183A37] mb-4">
-              Rapid Issue Reporting &amp; Venue Protection
-            </h2>
-            <p className="text-[14px] text-[#64746B] leading-relaxed mb-4">
-              Students and faculty can report projector, audio, HVAC, or electrical failures
-              directly from their portal. Admins assign technicians, track progress from
-              <em> Reported</em> to <em>Resolved</em>, and block affected venues to protect upcoming events.
-            </p>
-            <Link to="/features">
-              <Button variant="secondary" size="sm">
-                Explore Maintenance Workflow
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Role-Based Access Overview + Final CTA */}
-      <section className="py-16 bg-[#F8F5EF]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#315C50] mb-2">
-              FOUR INDEPENDENT PORTALS
-            </p>
-            <h2 className="text-[28px] font-bold text-[#183A37]">
-              Tailored Access for Every Campus Stakeholder
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
-            {[
-              { title: 'Student', desc: 'Explore venues, submit requests, track approvals, and report issues.' },
-              { title: 'Faculty', desc: 'Book departmental halls, review student requests, and manage events.' },
-              { title: 'Admin', desc: 'Approve bookings, resolve conflicts, manage venues & maintenance.' },
-              { title: 'Super Admin', desc: 'Govern policies, manage admins, audit logs, and analytics.' },
-            ].map((item) => (
-              <div key={item.title} className="border border-[#E2E5DC] rounded-[12px] p-5 bg-[#FFFEFB]">
-                <div className="flex items-center gap-2 mb-2">
-                  <ShieldCheck className="w-4 h-4 text-[#315C50]" />
-                  <h3 className="text-[16px] font-bold text-[#183A37]">{item.title}</h3>
+        {/* Horizontal Feature Strip */}
+        <div className="border-t border-[#E2E5DC]">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E2E5DC]">
+              {HERO_FEATURES.map((item) => (
+                <div
+                  key={item.label}
+                  className="py-3.5 px-3 flex items-center justify-center gap-2.5 text-[13.5px] font-medium text-[#183A37]"
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
                 </div>
-                <p className="text-[13.5px] text-[#64746B]">{item.desc}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. VENUES — Campus Venue Listing */}
+      <section id="venues" className="scroll-mt-16 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 border-b border-[#E2E5DC]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
+              Available Venues
+            </h2>
+            <p className="text-[13.5px] text-[#64746B] mt-1">
+              Showing {filteredVenues.length} of {venues.length} campus spaces for{' '}
+              <strong className="text-[#183A37]">{formatReadableDate(selectedDate)}</strong> (Demonstration data)
+            </p>
+          </div>
+
+          <Link
+            to={bookPath}
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-[6px] bg-[#183A37] hover:bg-[#315C50] text-[#FFFFFF] text-[13.5px] font-semibold transition-colors self-start md:self-auto"
+          >
+            <CalendarDays className="w-4 h-4 text-[#D8C3A5]" />
+            <span>Book Your Space Today</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {/* Compact Filter Bar */}
+        <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-3 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#64746B] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search venue, block, or equipment"
+              aria-label="Search venues"
+              className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+            />
+          </div>
+
+          <div>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as 'All' | VenueCategory)}
+              aria-label="Filter by category"
+              className="w-full h-10 px-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+            >
+              {CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat === 'All' ? 'All Categories' : cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="relative">
+            <Calendar className="w-4 h-4 text-[#315C50] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="date"
+              min={todayIso}
+              value={selectedDate}
+              onChange={(e) => {
+                if (e.target.value) setSelectedDate(e.target.value);
+              }}
+              aria-label="Select date"
+              className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+            />
+          </div>
+        </div>
+
+        {/* Venue Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+          {filteredVenues.map(({ venue, availability }) => (
+            <VenueCard
+              key={venue.id}
+              venue={venue}
+              availability={availability}
+              selectedDate={selectedDate}
+              detailsPath={`/venues/${venue.id}`}
+              bookPath={bookPath}
+              bookLabel={currentUser ? 'Book Venue' : 'Login to Book'}
+            />
+          ))}
+        </div>
+
+        <p className="mt-5 text-[12px] text-[#64746B]">
+          Facility photographs are demonstration reference images until verified college imagery is uploaded.
+        </p>
+      </section>
+
+      {/* 3. FEATURES — Platform Functionality */}
+      <section id="features" className="scroll-mt-16 bg-[#FFFFFF] border-b border-[#E2E5DC]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12">
+          <div className="max-w-2xl mb-8">
+            <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
+              Platform Features
+            </h2>
+            <p className="text-[14.5px] text-[#64746B] mt-1.5">
+              Built to manage campus spaces before, during, and after every event.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 border-t border-[#E2E5DC] pt-8">
+            {PLATFORM_FEATURES.map((feat) => (
+              <div key={feat.num} className="flex items-start gap-4">
+                <span className="text-[13px] font-bold text-[#315C50] bg-[#E8EDE4] px-2.5 py-1 rounded-[4px] shrink-0">
+                  {feat.num}
+                </span>
+                <div>
+                  <h3 className="text-[16px] font-bold text-[#183A37]">{feat.title}</h3>
+                  <p className="text-[13.5px] text-[#64746B] leading-relaxed mt-1">
+                    {feat.description}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="bg-[#183A37] text-white rounded-[14px] p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-              <h2 className="text-[24px] font-bold text-white flex items-center gap-2.5">
-                <Building2 className="w-6 h-6 text-[#D8C3A5]" />
-                <span>Experience CampusSpace</span>
-              </h2>
-              <p className="text-[14.5px] text-white/80 mt-1">
-                Sign in with any of the four demo roles to test end-to-end booking and maintenance workflows.
-              </p>
+          <div className="mt-8 pt-6 border-t border-[#E2E5DC] flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-[13.5px] text-[#315C50] font-medium">
+              <Wrench className="w-4 h-4" />
+              <span>Integrated Smart Instant Recovery for live event equipment issues</span>
             </div>
-            <Link to="/login">
-              <Button variant="secondary" size="lg" className="bg-[#D8C3A5] text-[#183A37] border-transparent hover:bg-white">
-                Sign In to Portal
-              </Button>
+            <Link
+              to={bookPath}
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#183A37] hover:text-[#315C50]"
+            >
+              <span>{currentUser ? 'Go to Portal' : 'Sign in to book'}</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* 4. ABOUT US — CampusSpace Information */}
+      <section id="about" className="scroll-mt-16 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 border-b border-[#E2E5DC]">
+        <div className="max-w-3xl mb-8">
+          <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
+            About CampusSpace
+          </h2>
+          <p className="text-[14.5px] text-[#64746B] mt-1.5">
+            Centralized campus venue availability, scheduling, and facility governance.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-2.5">
+            <h3 className="text-[17px] font-bold text-[#183A37]">Problem Statement</h3>
+            <p className="text-[14px] text-[#64746B] leading-relaxed">
+              Educational institutions manage seminar halls, auditoriums, laboratories, and sports
+              facilities across multiple departments. Reliance on manual registers, phone calls, and
+              spreadsheets causes double bookings, delayed approvals, and poor visibility into
+              equipment readiness.
+            </p>
+          </div>
+
+          <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-2.5">
+            <h3 className="text-[17px] font-bold text-[#183A37]">Mission &amp; Vision</h3>
+            <p className="text-[14px] text-[#64746B] leading-relaxed">
+              <strong className="text-[#183A37]">Mission:</strong> Provide a transparent,
+              conflict-free venue booking and maintenance coordination platform for students,
+              faculty, and administrators.
+            </p>
+            <p className="text-[14px] text-[#64746B] leading-relaxed">
+              <strong className="text-[#183A37]">Vision:</strong> Maximize campus infrastructure
+              utilization while ensuring every academic and student event runs smoothly.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. CONTACT — Contact Information & Inquiry Form */}
+      <section id="contact" className="scroll-mt-16 bg-[#FFFFFF] border-b border-[#E2E5DC]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12">
+          <div className="mb-8">
+            <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
+              Contact &amp; Support
+            </h2>
+            <p className="text-[14.5px] text-[#64746B] mt-1.5">
+              Reach the Campus Facilities Desk for scheduling policies or facility assistance.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-5">
+              <div className="bg-[#F8F5EF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-4">
+                <h3 className="text-[16px] font-bold text-[#183A37]">Central Venue Office</h3>
+                <p className="flex items-start gap-3 text-[13.5px] text-[#64746B]">
+                  <MapPin className="w-4 h-4 text-[#315C50] mt-0.5 shrink-0" />
+                  <span>Administration Wing, Ground Floor, Room 104</span>
+                </p>
+                <p className="flex items-center gap-3 text-[13.5px] text-[#64746B]">
+                  <Mail className="w-4 h-4 text-[#315C50] shrink-0" />
+                  <span>venues@campusspace.edu</span>
+                </p>
+                <p className="flex items-center gap-3 text-[13.5px] text-[#64746B]">
+                  <Phone className="w-4 h-4 text-[#315C50] shrink-0" />
+                  <span>+91 (080) 2410-8800 · Mon–Sat, 08:30–18:00</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              {contactSubmitted ? (
+                <div className="border border-[#16A34A]/30 bg-[#DCFCE7] rounded-[8px] p-6">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />
+                    <div>
+                      <h3 className="text-[16px] font-bold text-[#183A37]">
+                        Simulated Inquiry Submitted
+                      </h3>
+                      <p className="text-[13.5px] text-[#183A37]/80 mt-1">
+                        Thank you, {contactName}. Your message regarding &ldquo;{contactSubject}&rdquo;
+                        has been recorded in this frontend demonstration.
+                      </p>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="mt-4"
+                        onClick={() => {
+                          setContactSubmitted(false);
+                          setContactName('');
+                          setContactEmail('');
+                          setContactSubject('');
+                          setContactMessage('');
+                        }}
+                      >
+                        Send Another Message
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleContactSubmit}
+                  className="bg-[#F8F5EF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-4"
+                >
+                  {contactError && (
+                    <p className="text-[13px] text-[#DC2626] font-medium">{contactError}</p>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[12.5px] font-semibold text-[#183A37] mb-1">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        value={contactName}
+                        onChange={(e) => setContactName(e.target.value)}
+                        placeholder="Your name"
+                        className="w-full h-10 px-3 rounded-[6px] bg-[#FFFFFF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[12.5px] font-semibold text-[#183A37] mb-1">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        value={contactEmail}
+                        onChange={(e) => setContactEmail(e.target.value)}
+                        placeholder="you@institution.edu"
+                        className="w-full h-10 px-3 rounded-[6px] bg-[#FFFFFF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[12.5px] font-semibold text-[#183A37] mb-1">
+                      Subject
+                    </label>
+                    <input
+                      type="text"
+                      value={contactSubject}
+                      onChange={(e) => setContactSubject(e.target.value)}
+                      placeholder="Booking inquiry or facility support"
+                      className="w-full h-10 px-3 rounded-[6px] bg-[#FFFFFF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12.5px] font-semibold text-[#183A37] mb-1">
+                      Message
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={contactMessage}
+                      onChange={(e) => setContactMessage(e.target.value)}
+                      placeholder="Describe your venue or scheduling question..."
+                      className="w-full p-3 rounded-[6px] bg-[#FFFFFF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+                      required
+                    />
+                  </div>
+
+                  <Button type="submit" variant="primary" size="md">
+                    Send Message
+                  </Button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Bottom Strip */}
+      <section className="bg-[#D8C3A5]/45 py-3.5 px-4 text-center">
+        <p className="text-[13.5px] font-semibold tracking-wide text-[#183A37]">
+          Smart Booking. A Smarter Campus.
+        </p>
       </section>
     </div>
   );

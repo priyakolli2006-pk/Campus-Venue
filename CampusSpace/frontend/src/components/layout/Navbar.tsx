@@ -1,26 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 
-const NAV_LINKS = [
-  { label: 'Home', path: '/' },
-  { label: 'Venues', path: '/venues' },
-  { label: 'Features', path: '/features' },
-  { label: 'About Us', path: '/about' },
-  { label: 'Contact', path: '/contact' },
+const NAV_SECTIONS = [
+  { id: 'home', label: 'Home' },
+  { id: 'venues', label: 'Venues' },
+  { id: 'features', label: 'Features' },
+  { id: 'about', label: 'About Us' },
+  { id: 'contact', label: 'Contact' },
 ];
+
+function formatRoleLabel(role: string): string {
+  if (role === 'superadmin') return 'Super Admin';
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
 
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('home');
   const location = useLocation();
+  const navigate = useNavigate();
   const { currentUser } = useAuth();
 
   useEffect(() => {
     setMobileOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -31,45 +37,107 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  return (
-    <header className="sticky top-0 z-40 w-full bg-[#FFFEFB] border-b border-[#E2E5DC]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-6">
-        <Link to="/" aria-label="CampusSpace Home" className="shrink-0">
-          <Logo />
-        </Link>
+  // Observe visible sections on `/` to highlight active nav item
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      if (location.pathname.startsWith('/venues')) {
+        setActiveSection('venues');
+      }
+      return;
+    }
 
-        <nav aria-label="Public Navigation" className="hidden md:flex items-center gap-1">
-          {NAV_LINKS.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              className={({ isActive }) =>
-                [
-                  'px-3.5 py-2 text-[14px] font-medium rounded-[8px] transition-colors',
+    const sectionElements = NAV_SECTIONS.map((s) => document.getElementById(s.id)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    if (sectionElements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const intersecting = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) =>
+              Math.abs(a.boundingClientRect.top - 72) -
+              Math.abs(b.boundingClientRect.top - 72)
+          );
+        if (intersecting.length > 0 && intersecting[0].target.id) {
+          setActiveSection(intersecting[0].target.id);
+        }
+      },
+      {
+        rootMargin: '-72px 0px -65% 0px',
+        threshold: 0,
+      }
+    );
+
+    sectionElements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [location.pathname]);
+
+  const handleSectionClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    e.preventDefault();
+    setMobileOpen(false);
+    setActiveSection(sectionId);
+
+    if (location.pathname !== '/') {
+      navigate(`/#${sectionId}`);
+      return;
+    }
+
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.replaceState(null, '', `/#${sectionId}`);
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-40 w-full bg-[#183A37] text-[#FFFFFF] border-b border-[#315C50]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <a
+          href="#home"
+          onClick={(e) => handleSectionClick(e, 'home')}
+          aria-label="CampusSpace Home"
+          className="shrink-0"
+        >
+          <Logo lightText />
+        </a>
+
+        <nav aria-label="Public Navigation" className="hidden md:flex items-center h-full gap-7">
+          {NAV_SECTIONS.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => handleSectionClick(e, item.id)}
+                className={[
+                  'h-full inline-flex items-center text-[14px] font-medium border-b-2 transition-colors',
                   isActive
-                    ? 'text-[#183A37] bg-[#E8EDE4] font-semibold'
-                    : 'text-[#64746B] hover:text-[#183A37] hover:bg-[#F8F5EF]',
-                ].join(' ')
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+                    ? 'border-[#D8C3A5] text-[#FFFFFF] font-semibold'
+                    : 'border-transparent text-[#F8F5EF]/80 hover:text-[#FFFFFF]',
+                ].join(' ')}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="hidden md:flex items-center gap-3 shrink-0">
           {currentUser ? (
-            <Link to={`/${currentUser.role}`}>
-              <Button variant="primary" size="md">
-                Open {currentUser.role === 'superadmin' ? 'Super Admin' : currentUser.role} Portal
-              </Button>
+            <Link
+              to={`/${currentUser.role}`}
+              className="inline-flex items-center justify-center h-9 px-4 rounded-[6px] bg-[#D8C3A5] hover:bg-[#F8F5EF] text-[#183A37] text-[13.5px] font-semibold transition-colors"
+            >
+              Open {formatRoleLabel(currentUser.role)} Portal
             </Link>
           ) : (
-            <Link to="/login">
-              <Button variant="primary" size="md">
-                Login
-              </Button>
+            <Link
+              to="/login"
+              className="inline-flex items-center justify-center h-9 px-5 rounded-[6px] bg-[#FFFFFF] hover:bg-[#F8F5EF] text-[#183A37] text-[13.5px] font-semibold transition-colors"
+            >
+              Login
             </Link>
           )}
         </div>
@@ -79,43 +147,46 @@ export const Navbar: React.FC = () => {
           onClick={() => setMobileOpen((p) => !p)}
           aria-expanded={mobileOpen}
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[8px] border border-[#E2E5DC] text-[#183A37] hover:bg-[#E8EDE4] cursor-pointer"
+          className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-[6px] border border-[#315C50] text-[#FFFFFF] hover:bg-[#315C50] cursor-pointer"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden bg-[#FFFEFB] border-t border-[#E2E5DC] px-4 py-4 space-y-1.5 shadow-md">
-          {NAV_LINKS.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              className={({ isActive }) =>
-                [
-                  'block px-3 py-2.5 rounded-[8px] text-[14.5px] font-medium',
+        <div className="md:hidden absolute left-0 right-0 top-16 bg-[#183A37] border-t border-[#315C50] px-4 py-3 space-y-1 shadow-lg">
+          {NAV_SECTIONS.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => handleSectionClick(e, item.id)}
+                className={[
+                  'block px-3 py-2 rounded-[6px] text-[14px] font-medium',
                   isActive
-                    ? 'bg-[#E8EDE4] text-[#183A37] font-semibold'
-                    : 'text-[#64746B] hover:bg-[#F8F5EF] hover:text-[#183A37]',
-                ].join(' ')
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-          <div className="pt-3 border-t border-[#E2E5DC]">
+                    ? 'bg-[#315C50] text-[#FFFFFF] font-semibold'
+                    : 'text-[#F8F5EF]/85 hover:bg-[#315C50]/60 hover:text-[#FFFFFF]',
+                ].join(' ')}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+          <div className="pt-2 border-t border-[#315C50]">
             {currentUser ? (
-              <Link to={`/${currentUser.role}`}>
-                <Button variant="primary" size="md" fullWidth>
-                  Open Dashboard
-                </Button>
+              <Link
+                to={`/${currentUser.role}`}
+                className="block w-full text-center py-2 rounded-[6px] bg-[#D8C3A5] text-[#183A37] text-[14px] font-semibold"
+              >
+                Open {formatRoleLabel(currentUser.role)} Portal
               </Link>
             ) : (
-              <Link to="/login">
-                <Button variant="primary" size="md" fullWidth>
-                  Login
-                </Button>
+              <Link
+                to="/login"
+                className="block w-full text-center py-2 rounded-[6px] bg-[#FFFFFF] text-[#183A37] text-[14px] font-semibold"
+              >
+                Login
               </Link>
             )}
           </div>
