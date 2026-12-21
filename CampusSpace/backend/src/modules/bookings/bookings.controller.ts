@@ -77,14 +77,22 @@ export const getBookings = createCallable('getBookings', async (request) => {
 });
 
 export const createBooking = createCallable('createBooking', async (request) => {
+<<<<<<< Updated upstream
   const actor = await requireRole(request, ['faculty', 'coordinator', 'admin', 'superadmin']);
+=======
+  const actor = await requireRole(request, ['faculty', 'admin', 'superadmin']);
+>>>>>>> Stashed changes
   const input = createBookingSchema.parse(request.data);
   const booking = await createBookingRequest(input, actor);
   return ok(booking, 'Booking request submitted successfully.');
 });
 
 export const cancelBookingRequest = createCallable('cancelBookingRequest', async (request) => {
+<<<<<<< Updated upstream
   const actor = await requireRole(request, ['faculty', 'coordinator', 'admin', 'superadmin']);
+=======
+  const actor = await requireRole(request, ['faculty', 'admin', 'superadmin']);
+>>>>>>> Stashed changes
   const { bookingId, reason } = cancelBookingSchema.parse(request.data);
   const booking = await cancelBooking(bookingId, actor, reason);
   return ok(booking, 'Booking cancelled.');
@@ -93,7 +101,11 @@ export const cancelBookingRequest = createCallable('cancelBookingRequest', async
 export const rescheduleBookingRequest = createCallable(
   'rescheduleBookingRequest',
   async (request) => {
+<<<<<<< Updated upstream
     const actor = await requireRole(request, ['faculty', 'coordinator', 'admin', 'superadmin']);
+=======
+    const actor = await requireRole(request, ['faculty', 'admin', 'superadmin']);
+>>>>>>> Stashed changes
     const { bookingId, date, startTime, endTime, note } = rescheduleBookingSchema.parse(request.data);
     const booking = await rescheduleBooking(bookingId, date, startTime, endTime, actor, note);
     return ok(booking, 'Booking rescheduled successfully.');

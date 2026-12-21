@@ -47,6 +47,29 @@
     outline: 2px solid var(--color-forest);
     outline-offset: 2px;
   }
+
+  /* Cross-browser hidden scrollbar visuals while preserving full scrollability */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+}
+
+.cs-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cs-no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 /* FullCalendar Forest Green & Champagne Overrides */
@@ -66,4 +89,87 @@
 .fc .fc-col-header-cell {
   background-color: #F8F5EF;
   color: #183A37;
+}
+
+/* Skedda-Inspired Restrained Hero & Arrow Motion */
+@keyframes csFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes csMaskReveal {
+  from {
+    opacity: 0.25;
+    clip-path: inset(0 0 0 10% round 140px 0 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 140px 0 0 0);
+  }
+}
+
+@keyframes csImageSettle {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.cs-hero-heading {
+  animation: csFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cs-hero-subtitle {
+  animation: csFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.cs-hero-desc {
+  animation: csFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.cs-hero-cta {
+  animation: csFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+}
+
+.cs-hero-mask {
+  animation: csMaskReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cs-hero-img-settle {
+  animation: csImageSettle 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cs-arrow-shift {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .cs-arrow-shift,
+a:hover .cs-arrow-shift {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-hero-heading,
+  .cs-hero-subtitle,
+  .cs-hero-desc,
+  .cs-hero-cta,
+  .cs-hero-mask,
+  .cs-hero-img-settle {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .cs-arrow-shift {
+    transition: none !important;
+  }
 }

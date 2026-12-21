@@ -112,13 +112,20 @@ export const Navbar: React.FC = () => {
                 href={`#${item.id}`}
                 onClick={(e) => handleSectionClick(e, item.id)}
                 className={[
-                  'h-full inline-flex items-center text-[14px] font-medium border-b-2 transition-colors',
+                  'group relative h-full inline-flex items-center text-[14px] font-medium transition-colors duration-200',
                   isActive
-                    ? 'border-[#D8C3A5] text-[#FFFFFF] font-semibold'
-                    : 'border-transparent text-[#F8F5EF]/80 hover:text-[#FFFFFF]',
+                    ? 'text-[#FFFFFF] font-semibold'
+                    : 'text-[#F8F5EF]/80 hover:text-[#FFFFFF]',
                 ].join(' ')}
               >
-                {item.label}
+                <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={[
+                    'absolute left-0 right-0 bottom-0 h-[2px] bg-[#D8C3A5] origin-left transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                    isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50',
+                  ].join(' ')}
+                />
               </a>
             );
           })}

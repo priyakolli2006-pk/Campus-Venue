@@ -20,6 +20,7 @@ import { useAuth } from '@/context/AuthContext';
 import { shouldUseFirebase } from '@/services/firebase';
 import { campusApi, extractCallableError } from '@/services/campusApi';
 import { VenueCard } from '@/components/shared/VenueCard';
+import { MotionReveal } from '@/components/common/MotionReveal';
 import { Button } from '@/components/ui/Button';
 import { computeVenueAvailability, formatReadableDate, toIsoDateLocal } from '@/utils/availability';
 import type { VenueCategory } from '@/types';
@@ -172,38 +173,38 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-col lg:flex-row items-stretch lg:h-[340px]">
             {/* Left Side (45%) */}
             <div className="lg:w-[45%] py-8 lg:py-0 lg:pr-8 flex flex-col justify-center">
-              <h1 className="text-[32px] sm:text-[38px] lg:text-[40px] font-bold text-[#183A37] leading-[1.12] tracking-[-0.02em]">
+              <h1 className="cs-hero-heading text-[32px] sm:text-[38px] lg:text-[40px] font-bold text-[#183A37] leading-[1.12] tracking-[-0.02em]">
                 Smart Campus
                 <br />
                 Venue Booking System
               </h1>
-              <p className="mt-2.5 text-[15px] font-semibold text-[#315C50]">
+              <p className="cs-hero-subtitle mt-2.5 text-[15px] font-semibold text-[#315C50]">
                 Find. Book. Manage.
               </p>
-              <p className="mt-1.5 text-[14.5px] text-[#64746B]">
+              <p className="cs-hero-desc mt-1.5 text-[14.5px] text-[#64746B]">
                 Reserve campus venues with ease.
               </p>
-              <div className="mt-5">
+              <div className="cs-hero-cta mt-5">
                 <a
                   href="#venues"
                   onClick={(e) => {
                     e.preventDefault();
                     scrollToSection('venues');
                   }}
-                  className="inline-flex items-center gap-2 h-10 px-5 rounded-[6px] bg-[#183A37] hover:bg-[#315C50] text-[#FFFFFF] text-[14px] font-semibold transition-colors"
+                  className="group inline-flex items-center gap-2 h-10 px-5 rounded-[6px] bg-[#183A37] hover:bg-[#315C50] text-[#FFFFFF] text-[14px] font-semibold transition-colors"
                 >
                   <span>Explore Venues</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 cs-arrow-shift" />
                 </a>
               </div>
             </div>
 
             {/* Right Side (55%) */}
-            <div className="lg:w-[55%] h-[220px] sm:h-[270px] lg:h-full overflow-hidden rounded-tl-[88px] lg:rounded-tl-[140px]">
+            <div className="cs-hero-mask lg:w-[55%] h-[220px] sm:h-[270px] lg:h-full overflow-hidden rounded-tl-[88px] lg:rounded-tl-[140px]">
               <img
                 src="/images/campus-hero.jpg"
                 alt="University campus architecture"
-                className="w-full h-full object-cover object-center"
+                className="cs-hero-img-settle w-full h-full object-cover object-center"
               />
             </div>
           </div>
@@ -213,14 +214,16 @@ export const HomePage: React.FC = () => {
         <div className="border-t border-[#E2E5DC]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#E2E5DC]">
-              {HERO_FEATURES.map((item) => (
-                <div
+              {HERO_FEATURES.map((item, idx) => (
+                <MotionReveal
                   key={item.label}
+                  variant="fade-up"
+                  delayMs={idx * 75}
                   className="py-3.5 px-3 flex items-center justify-center gap-2.5 text-[13.5px] font-medium text-[#183A37]"
                 >
                   {item.icon}
                   <span>{item.label}</span>
-                </div>
+                </MotionReveal>
               ))}
             </div>
           </div>
@@ -229,7 +232,7 @@ export const HomePage: React.FC = () => {
 
       {/* 2. VENUES — Campus Venue Listing */}
       <section id="venues" className="scroll-mt-16 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 border-b border-[#E2E5DC]">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <MotionReveal variant="fade-up" className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
               Available Venues
@@ -242,70 +245,78 @@ export const HomePage: React.FC = () => {
 
           <Link
             to={bookPath}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-[6px] bg-[#183A37] hover:bg-[#315C50] text-[#FFFFFF] text-[13.5px] font-semibold transition-colors self-start md:self-auto"
+            className="group inline-flex items-center gap-2 h-10 px-4 rounded-[6px] bg-[#183A37] hover:bg-[#315C50] text-[#FFFFFF] text-[13.5px] font-semibold transition-colors self-start md:self-auto"
           >
             <CalendarDays className="w-4 h-4 text-[#D8C3A5]" />
             <span>Book Your Space Today</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 cs-arrow-shift" />
           </Link>
-        </div>
+        </MotionReveal>
 
         {/* Compact Filter Bar */}
-        <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-3 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div className="relative">
-            <Search className="w-4 h-4 text-[#64746B] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search venue, block, or equipment"
-              aria-label="Search venues"
-              className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
-            />
-          </div>
+        <MotionReveal variant="fade" delayMs={60}>
+          <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-3 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#64746B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search venue, block, or equipment"
+                aria-label="Search venues"
+                className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+              />
+            </div>
 
-          <div>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as 'All' | VenueCategory)}
-              aria-label="Filter by category"
-              className="w-full h-10 px-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat === 'All' ? 'All Categories' : cat}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as 'All' | VenueCategory)}
+                aria-label="Filter by category"
+                className="w-full h-10 px-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? 'All Categories' : cat}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="relative">
-            <Calendar className="w-4 h-4 text-[#315C50] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="date"
-              min={todayIso}
-              value={selectedDate}
-              onChange={(e) => {
-                if (e.target.value) setSelectedDate(e.target.value);
-              }}
-              aria-label="Select date"
-              className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
-            />
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-[#315C50] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="date"
+                min={todayIso}
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedDate(e.target.value);
+                }}
+                aria-label="Select date"
+                className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#F8F5EF] border border-[#E2E5DC] text-[13.5px] text-[#183A37]"
+              />
+            </div>
           </div>
-        </div>
+        </MotionReveal>
 
         {/* Venue Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
-          {filteredVenues.map(({ venue, availability }) => (
-            <VenueCard
+          {filteredVenues.map(({ venue, availability }, idx) => (
+            <MotionReveal
               key={venue.id}
-              venue={venue}
-              availability={availability}
-              selectedDate={selectedDate}
-              detailsPath={`/venues/${venue.id}`}
-              bookPath={bookPath}
-              bookLabel={currentUser ? 'Book Venue' : 'Login to Book'}
-            />
+              variant="fade-up"
+              delayMs={Math.min(idx, 5) * 60}
+              className="h-full"
+            >
+              <VenueCard
+                venue={venue}
+                availability={availability}
+                selectedDate={selectedDate}
+                detailsPath={`/venues/${venue.id}`}
+                bookPath={bookPath}
+                bookLabel={currentUser ? 'Book Venue' : 'Login to Book'}
+              />
+            </MotionReveal>
           ))}
         </div>
 
@@ -317,98 +328,112 @@ export const HomePage: React.FC = () => {
       {/* 3. FEATURES — Platform Functionality */}
       <section id="features" className="scroll-mt-16 bg-[#FFFFFF] border-b border-[#E2E5DC]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-2xl mb-8">
+          <MotionReveal variant="fade-up" className="max-w-2xl mb-8">
             <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
               Platform Features
             </h2>
             <p className="text-[14.5px] text-[#64746B] mt-1.5">
               Built to manage campus spaces before, during, and after every event.
             </p>
-          </div>
+          </MotionReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 border-t border-[#E2E5DC] pt-8">
-            {PLATFORM_FEATURES.map((feat) => (
-              <div key={feat.num} className="flex items-start gap-4">
-                <span className="text-[13px] font-bold text-[#315C50] bg-[#E8EDE4] px-2.5 py-1 rounded-[4px] shrink-0">
-                  {feat.num}
-                </span>
-                <div>
-                  <h3 className="text-[16px] font-bold text-[#183A37]">{feat.title}</h3>
-                  <p className="text-[13.5px] text-[#64746B] leading-relaxed mt-1">
-                    {feat.description}
-                  </p>
+            {PLATFORM_FEATURES.map((feat, idx) => (
+              <MotionReveal
+                key={feat.num}
+                variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'}
+                delayMs={idx * 65}
+              >
+                <div className="flex items-start gap-4">
+                  <span className="text-[13px] font-bold text-[#315C50] bg-[#E8EDE4] px-2.5 py-1 rounded-[4px] shrink-0">
+                    {feat.num}
+                  </span>
+                  <div>
+                    <h3 className="text-[16px] font-bold text-[#183A37]">{feat.title}</h3>
+                    <p className="text-[13.5px] text-[#64746B] leading-relaxed mt-1">
+                      {feat.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </MotionReveal>
             ))}
           </div>
 
-          <div className="mt-8 pt-6 border-t border-[#E2E5DC] flex flex-wrap items-center justify-between gap-4">
+          <MotionReveal
+            variant="fade"
+            delayMs={180}
+            className="mt-8 pt-6 border-t border-[#E2E5DC] flex flex-wrap items-center justify-between gap-4"
+          >
             <div className="flex items-center gap-2 text-[13.5px] text-[#315C50] font-medium">
               <Wrench className="w-4 h-4" />
               <span>Integrated Smart Instant Recovery for live event equipment issues</span>
             </div>
             <Link
               to={bookPath}
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#183A37] hover:text-[#315C50]"
+              className="group inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#183A37] hover:text-[#315C50]"
             >
               <span>{currentUser ? 'Go to Portal' : 'Sign in to book'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 cs-arrow-shift" />
             </Link>
-          </div>
+          </MotionReveal>
         </div>
       </section>
 
       {/* 4. ABOUT US — CampusSpace Information */}
       <section id="about" className="scroll-mt-16 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 border-b border-[#E2E5DC]">
-        <div className="max-w-3xl mb-8">
+        <MotionReveal variant="fade-up" className="max-w-3xl mb-8">
           <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
             About CampusSpace
           </h2>
           <p className="text-[14.5px] text-[#64746B] mt-1.5">
             Centralized campus venue availability, scheduling, and facility governance.
           </p>
-        </div>
+        </MotionReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-2.5">
-            <h3 className="text-[17px] font-bold text-[#183A37]">Problem Statement</h3>
-            <p className="text-[14px] text-[#64746B] leading-relaxed">
-              Educational institutions manage seminar halls, auditoriums, laboratories, and sports
-              facilities across multiple departments. Reliance on manual registers, phone calls, and
-              spreadsheets causes double bookings, delayed approvals, and poor visibility into
-              equipment readiness.
-            </p>
-          </div>
+          <MotionReveal variant="scale-subtle" delayMs={0}>
+            <div className="h-full bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-2.5">
+              <h3 className="text-[17px] font-bold text-[#183A37]">Problem Statement</h3>
+              <p className="text-[14px] text-[#64746B] leading-relaxed">
+                Educational institutions manage seminar halls, auditoriums, laboratories, and sports
+                facilities across multiple departments. Reliance on manual registers, phone calls, and
+                spreadsheets causes double bookings, delayed approvals, and poor visibility into
+                equipment readiness.
+              </p>
+            </div>
+          </MotionReveal>
 
-          <div className="bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-2.5">
-            <h3 className="text-[17px] font-bold text-[#183A37]">Mission &amp; Vision</h3>
-            <p className="text-[14px] text-[#64746B] leading-relaxed">
-              <strong className="text-[#183A37]">Mission:</strong> Provide a transparent,
-              conflict-free venue booking and maintenance coordination platform for students,
-              faculty, and administrators.
-            </p>
-            <p className="text-[14px] text-[#64746B] leading-relaxed">
-              <strong className="text-[#183A37]">Vision:</strong> Maximize campus infrastructure
-              utilization while ensuring every academic and student event runs smoothly.
-            </p>
-          </div>
+          <MotionReveal variant="scale-subtle" delayMs={90}>
+            <div className="h-full bg-[#FFFFFF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-2.5">
+              <h3 className="text-[17px] font-bold text-[#183A37]">Mission &amp; Vision</h3>
+              <p className="text-[14px] text-[#64746B] leading-relaxed">
+                <strong className="text-[#183A37]">Mission:</strong> Provide a transparent,
+                conflict-free venue booking and maintenance coordination platform for students,
+                faculty, and administrators.
+              </p>
+              <p className="text-[14px] text-[#64746B] leading-relaxed">
+                <strong className="text-[#183A37]">Vision:</strong> Maximize campus infrastructure
+                utilization while ensuring every academic and student event runs smoothly.
+              </p>
+            </div>
+          </MotionReveal>
         </div>
       </section>
 
       {/* 5. CONTACT — Contact Information & Inquiry Form */}
       <section id="contact" className="scroll-mt-16 bg-[#FFFFFF] border-b border-[#E2E5DC]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12">
-          <div className="mb-8">
+          <MotionReveal variant="fade-up" className="mb-8">
             <h2 className="text-[26px] sm:text-[28px] font-bold text-[#183A37]">
               Contact &amp; Support
             </h2>
             <p className="text-[14.5px] text-[#64746B] mt-1.5">
               Reach the Campus Facilities Desk for scheduling policies or facility assistance.
             </p>
-          </div>
+          </MotionReveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5">
+            <MotionReveal variant="slide-right" className="lg:col-span-5">
               <div className="bg-[#F8F5EF] border border-[#E2E5DC] rounded-[8px] p-6 space-y-4">
                 <h3 className="text-[16px] font-bold text-[#183A37]">Central Venue Office</h3>
                 <p className="flex items-start gap-3 text-[13.5px] text-[#64746B]">
@@ -424,9 +449,9 @@ export const HomePage: React.FC = () => {
                   <span>+91 (080) 2410-8800 · Mon–Sat, 08:30–18:00</span>
                 </p>
               </div>
-            </div>
+            </MotionReveal>
 
-            <div className="lg:col-span-7">
+            <MotionReveal variant="slide-left" delayMs={80} className="lg:col-span-7">
               {contactSubmitted ? (
                 <div className="border border-[#16A34A]/30 bg-[#DCFCE7] rounded-[8px] p-6">
                   <div className="flex items-start gap-3">
@@ -526,7 +551,7 @@ export const HomePage: React.FC = () => {
                   </Button>
                 </form>
               )}
-            </div>
+            </MotionReveal>
           </div>
         </div>
       </section>

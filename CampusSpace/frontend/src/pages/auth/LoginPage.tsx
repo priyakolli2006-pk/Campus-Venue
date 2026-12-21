@@ -47,6 +47,7 @@ export const LoginPage: React.FC = () => {
     });
     setLoading(false);
 
+<<<<<<< Updated upstream
     if (!result.ok || !result.user) {
       const msg = result.error || AUTH_MESSAGES.UNKNOWN_ERROR;
       setError(msg);
@@ -56,6 +57,24 @@ export const LoginPage: React.FC = () => {
 
     showToast(result.message || AUTH_MESSAGES.LOGIN_SUCCESS, 'success');
     navigate(`/${result.user.role}`, { replace: true });
+=======
+    try {
+      const result = await login({
+        identifier,
+        password,
+        rememberMe,
+      });
+
+      if (!result.ok || !result.user) {
+        setError(result.error || 'Invalid institutional ID or password.');
+        return;
+      }
+
+      navigate(`/${result.user.role}`, { replace: true });
+    } finally {
+      setLoading(false);
+    }
+>>>>>>> Stashed changes
   };
 
   return (

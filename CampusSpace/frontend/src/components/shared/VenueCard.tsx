@@ -27,7 +27,7 @@ export const VenueCard: React.FC<VenueCardProps> = ({
   const topThreeSlots = upcomingAvailableSlots.slice(0, 3);
 
   return (
-    <article className="group h-full bg-[#FFFEFB] border border-[#E2E5DC] rounded-[11px] overflow-hidden flex flex-col justify-between shadow-[0_1px_4px_rgba(24,58,55,0.04)] hover:border-[#6B9080] transition-colors duration-150">
+    <article className="group h-full bg-[#FFFEFB] border border-[#E2E5DC] rounded-[11px] overflow-hidden flex flex-col justify-between shadow-[0_1px_4px_rgba(24,58,55,0.04)] hover:border-[#6B9080] md:hover:-translate-y-[3px] transition-[transform,border-color] duration-200 ease-out motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div>
         {/* Clean 16:9 Photograph — no badges or overlays */}
         <VenueImage

@@ -7,6 +7,7 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "typecheck": "tsc --noEmit",
+    "dev:auth": "tsc && node lib/devAuthServer.js",
     "test": "tsc && node --test lib/tests/*.test.js",
     "provision:superadmin": "tsc && node lib/scripts/provisionSuperAdmin.js",
     "clean": "node -e \"require('fs').rmSync('lib',{recursive:true,force:true})\""

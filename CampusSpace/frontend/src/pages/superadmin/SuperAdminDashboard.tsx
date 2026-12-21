@@ -2,22 +2,16 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
-  Bell,
-  Building,
   Building2,
   Calendar,
   CheckCircle2,
   ClipboardList,
-  DatabaseBackup,
   FileText,
   KeyRound,
   LayoutDashboard,
-  Lock,
-  Megaphone,
   Plus,
   Settings,
   ShieldCheck,
-  User,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -25,7 +19,6 @@ import { DashboardLayout, type SidebarGroup } from '@/layouts/DashboardLayout';
 import { useAuth } from '@/context/AuthContext';
 import { useCampusData } from '@/context/CampusDataContext';
 import { BookingStatusBadge } from '@/components/shared/StatusBadge';
-import { DashboardHeroBanner } from '@/components/shared/DashboardHeroBanner';
 import { StatCard } from '@/components/common/StatCard';
 import { useToast } from '@/components/common/ToastContext';
 import { Button } from '@/components/ui/Button';
@@ -39,12 +32,12 @@ const SUPERADMIN_GROUPS: SidebarGroup[] = [
     ],
   },
   {
-    heading: 'Institution Management',
+    heading: 'Institution',
     items: [
-      { label: 'Campus Management', to: '/superadmin/campus', icon: <Building className="w-4 h-4" /> },
-      { label: 'Department Management', to: '/superadmin/departments', icon: <Building2 className="w-4 h-4" /> },
-      { label: 'User Management', to: '/superadmin/users', icon: <Users className="w-4 h-4" /> },
+      { label: 'Student Management', to: '/superadmin/students', icon: <Users className="w-4 h-4" /> },
+      { label: 'Faculty Management', to: '/superadmin/faculty', icon: <Users className="w-4 h-4" /> },
       { label: 'Admin Management', to: '/superadmin/admins', icon: <ShieldCheck className="w-4 h-4" /> },
+      { label: 'Departments', to: '/superadmin/departments', icon: <Building2 className="w-4 h-4" /> },
       { label: 'Roles & Permissions', to: '/superadmin/permissions', icon: <KeyRound className="w-4 h-4" /> },
     ],
   },
@@ -52,27 +45,24 @@ const SUPERADMIN_GROUPS: SidebarGroup[] = [
     heading: 'Campus Operations',
     items: [
       { label: 'Venue Management', to: '/superadmin/venues', icon: <Building2 className="w-4 h-4" /> },
+      { label: 'Master Schedule', to: '/superadmin/calendar', icon: <Calendar className="w-4 h-4" /> },
       { label: 'Booking Management', to: '/superadmin/bookings', icon: <ClipboardList className="w-4 h-4" /> },
-      { label: 'Master Calendar', to: '/superadmin/calendar', icon: <Calendar className="w-4 h-4" /> },
-      { label: 'Maintenance Monitoring', to: '/superadmin/maintenance', icon: <Wrench className="w-4 h-4" /> },
+      { label: 'Conflict Resolution', to: '/superadmin/conflicts', icon: <AlertCircle className="w-4 h-4" /> },
     ],
   },
   {
-    heading: 'System Administration',
+    heading: 'Infrastructure',
     items: [
-      { label: 'Reports & Analytics', to: '/superadmin/analytics', icon: <BarChart3 className="w-4 h-4" /> },
+      { label: 'Technical Complaints', to: '/superadmin/complaints', icon: <Wrench className="w-4 h-4" /> },
+      { label: 'Maintenance Management', to: '/superadmin/maintenance', icon: <Wrench className="w-4 h-4" /> },
+    ],
+  },
+  {
+    heading: 'Governance',
+    items: [
+      { label: 'Analytics & Reports', to: '/superadmin/analytics', icon: <BarChart3 className="w-4 h-4" /> },
       { label: 'Audit Logs', to: '/superadmin/audit-logs', icon: <FileText className="w-4 h-4" /> },
-      { label: 'System Security', to: '/superadmin/security', icon: <Lock className="w-4 h-4" /> },
-      { label: 'Backup & Recovery', to: '/superadmin/backup', icon: <DatabaseBackup className="w-4 h-4" /> },
-      { label: 'Announcements', to: '/superadmin/announcements', icon: <Megaphone className="w-4 h-4" /> },
-    ],
-  },
-  {
-    heading: 'Account',
-    items: [
-      { label: 'Notifications', to: '/superadmin/notifications', icon: <Bell className="w-4 h-4" /> },
       { label: 'System Settings', to: '/superadmin/settings', icon: <Settings className="w-4 h-4" /> },
-      { label: 'My Profile', to: '/superadmin/profile', icon: <User className="w-4 h-4" /> },
     ],
   },
 ];
@@ -91,62 +81,136 @@ export const SuperAdminOverviewPage: React.FC = () => {
   const { users, departments, venues, bookings, maintenanceTickets, auditLogs, settings } =
     useCampusData();
 
+  const totalStudents = users.filter((u) => u.role === 'student').length;
+  const totalFaculty = users.filter((u) => u.role === 'faculty').length;
+  const totalAdmins = users.filter((u) => u.role === 'admin' && u.active).length;
+  const openComplaints = maintenanceTickets.filter(
+    (t) => t.status !== 'Resolved' && t.status !== 'Closed'
+  );
+  const pendingBookings = bookings.filter(
+    (b) => b.status === 'Pending' || b.status === 'Under Review'
+  );
+  const availableVenues = venues.filter((v) => v.status === 'Available').length;
+
   return (
     <div className="space-y-5">
-      <DashboardHeroBanner
-        welcomeText={`${settings.institutionName} (${settings.institutionCode})`}
-        heading="Your Campus. Complete Control."
-        description="Govern institutional booking policies, manage departments and administrators, review audit trails, and monitor campus-wide utilization."
-        actionLabel="View Audit Logs"
-        actionTo="/superadmin/audit-logs"
-      />
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <StatCard
-          label="Total Users"
-          value={users.length}
-          helper={`${users.filter((u) => u.role === 'admin' && u.active).length} active admins`}
-          icon={<Users className="w-4 h-4" />}
-        />
-        <StatCard
-          label="Venues & Depts"
-          value={`${venues.length} / ${departments.length}`}
-          accentColor="#315C50"
-          icon={<Building2 className="w-4 h-4" />}
-        />
-        <StatCard
-          label="Total Bookings"
-          value={bookings.length}
-          helper={`${bookings.filter((b) => b.status === 'Pending' || b.status === 'Under Review').length} pending`}
-          accentColor="#16A34A"
-          icon={<ClipboardList className="w-4 h-4" />}
-        />
-        <StatCard
-          label="Open Maintenance"
-          value={maintenanceTickets.filter((t) => t.status !== 'Resolved' && t.status !== 'Closed').length}
-          helper={`${auditLogs.length} audit entries`}
-          accentColor="#EA580C"
-          icon={<Wrench className="w-4 h-4" />}
-        />
+      {/* Compact Institutional Overview Heading */}
+      <div className="border-b border-[#E2E5DC] pb-3.5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] sm:text-[24px] font-bold text-[#183A37]">
+            Institutional Overview
+          </h1>
+          <p className="text-[13px] text-[#64746B] mt-0.5">
+            {settings.institutionName} ({settings.institutionCode}) · {departments.length} departments · {venues.length} venues
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href="/superadmin/analytics">
+            <Button variant="secondary" size="sm">Analytics &amp; Reports</Button>
+          </a>
+          <a href="/superadmin/audit-logs">
+            <Button variant="primary" size="sm">Audit Logs</Button>
+          </a>
+        </div>
       </div>
 
-      <div className="bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] p-5">
-        <h2 className="text-[16px] font-bold text-[#183A37] mb-3">Recent Administrative Activity</h2>
+      {/* Flat Numerical Summary Strip with Thin Separators */}
+      <div className="bg-[#FFFEFB] border border-[#E2E5DC] rounded-[6px] grid grid-cols-2 lg:grid-cols-6 divide-y sm:divide-y-0 lg:divide-x divide-[#E2E5DC]">
+        <div className="px-4 py-3 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#64746B]">Students</span>
+          <span className="text-[20px] font-bold text-[#183A37] tabular-nums">{totalStudents}</span>
+        </div>
+        <div className="px-4 py-3 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#64746B]">Faculty</span>
+          <span className="text-[20px] font-bold text-[#183A37] tabular-nums">{totalFaculty}</span>
+        </div>
+        <div className="px-4 py-3 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#64746B]">Admins</span>
+          <span className="text-[20px] font-bold text-[#315C50] tabular-nums">{totalAdmins}</span>
+        </div>
+        <div className="px-4 py-3 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#64746B]">Available Venues</span>
+          <span className="text-[20px] font-bold text-[#16A34A] tabular-nums">{availableVenues}/{venues.length}</span>
+        </div>
+        <div className="px-4 py-3 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#64746B]">Pending Bookings</span>
+          <span className="text-[20px] font-bold text-[#D97706] tabular-nums">{pendingBookings.length}</span>
+        </div>
+        <div className="px-4 py-3 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#64746B]">Open Complaints</span>
+          <span className="text-[20px] font-bold text-[#DC2626] tabular-nums">{openComplaints.length}</span>
+        </div>
+      </div>
+
+      {/* Campus Occupancy & Escalated Issue Queue */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section className="lg:col-span-6 bg-[#FFFEFB] border border-[#E2E5DC] rounded-[6px] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E2E5DC] flex items-center justify-between">
+            <h2 className="text-[14px] font-bold text-[#183A37]">Department-Wise Booking Demand</h2>
+            <span className="text-[11.5px] text-[#64746B]">Persisted records</span>
+          </div>
+          <div className="divide-y divide-[#E2E5DC]">
+            {departments.map((d) => {
+              const count = bookings.filter((b) => b.department === d.name).length;
+              const pct = bookings.length > 0 ? Math.round((count / bookings.length) * 100) : 0;
+              return (
+                <div key={d.id} className="px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between text-[12.5px]">
+                    <span className="font-semibold text-[#183A37]">{d.name}</span>
+                    <span className="text-[#64746B] tabular-nums">{count} ({pct}%)</span>
+                  </div>
+                  <div className="h-2 bg-[#E8EDE4] rounded-[2px] overflow-hidden">
+                    <div className="h-full bg-[#315C50]" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="lg:col-span-6 bg-[#FFFEFB] border border-[#E2E5DC] rounded-[6px] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E2E5DC] flex items-center justify-between">
+            <h2 className="text-[14px] font-bold text-[#183A37]">Escalated Technical Issues</h2>
+            <span className="text-[11.5px] text-[#64746B]">{openComplaints.length} open</span>
+          </div>
+          {openComplaints.length === 0 ? (
+            <div className="p-4 text-[13px] text-[#64746B]">No open technical complaints.</div>
+          ) : (
+            <div className="divide-y divide-[#E2E5DC]">
+              {openComplaints.slice(0, 5).map((t) => (
+                <div key={t.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-[12.5px]">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#183A37] truncate">{t.issueTitle}</p>
+                    <p className="text-[#64746B] truncate">{t.id} · {t.venueName} · {t.reportedBy}</p>
+                  </div>
+                  <span className="font-semibold text-[#315C50] shrink-0">{t.priority} · {t.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Recent Administrative Activity */}
+      <section className="bg-[#FFFEFB] border border-[#E2E5DC] rounded-[6px] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E2E5DC]">
+          <h2 className="text-[14px] font-bold text-[#183A37]">Recent Administrative Activity</h2>
+        </div>
         <div className="divide-y divide-[#E2E5DC]">
-          {auditLogs.slice(0, 5).map((log) => (
-            <div key={log.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
-              <div>
-                <span className="font-bold text-[#315C50] mr-2">{log.action}</span>
+          {auditLogs.slice(0, 6).map((log) => (
+            <div key={log.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+              <div className="min-w-0">
+                <span className="font-mono text-[#315C50] mr-2">{log.action}</span>
                 <span className="font-semibold text-[#183A37]">{log.target}</span>
-                <p className="text-[12.5px] text-[#64746B]">{log.details}</p>
+                <span className="text-[#64746B] ml-2">— {log.details}</span>
               </div>
-              <span className="text-[12px] text-[#64746B]">
+              <span className="text-[11.5px] text-[#64746B] shrink-0">
                 {log.actorName} · {log.timestamp}
               </span>
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

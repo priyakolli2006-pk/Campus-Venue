@@ -10,6 +10,8 @@ import {
 import type {
   Announcement,
   AppNotification,
+  AttendanceRecord,
+  AttendanceStatus,
   AuditLog,
   BackupSnapshot,
   Booking,
@@ -62,6 +64,10 @@ export interface CreateBookingInput {
   requesterId: string;
   requesterName: string;
   requesterRole: 'student' | 'faculty';
+  targetYears?: string[];
+  targetSections?: string[];
+  expectedStudents?: number;
+  additionalStaff?: number;
 }
 
 interface PersistedState {
@@ -78,6 +84,7 @@ interface PersistedState {
   backups: BackupSnapshot[];
   settings: SystemSettings;
   permissions: RolePermission[];
+  attendanceRecords: AttendanceRecord[];
 }
 
 function getEmptyState(): PersistedState {
@@ -113,6 +120,7 @@ function getDefaultDemoState(): PersistedState {
     backups: INITIAL_BACKUPS,
     settings: INITIAL_SETTINGS,
     permissions: INITIAL_PERMISSIONS,
+    attendanceRecords: [],
   };
 }
 
@@ -194,6 +202,25 @@ interface CampusDataContextValue extends PersistedState {
   togglePermission: (role: UserRole, key: keyof Omit<RolePermission, 'role' | 'label'>) => void;
   updateSettings: (updates: Partial<SystemSettings>, actorName: string) => void;
   markNotificationRead: (id: string) => void;
+  addOrImportStudents: (
+    rows: Array<{
+      fullName: string;
+      email: string;
+      identifier: string;
+      department: string;
+      academicYear?: string;
+      section?: string;
+    }>,
+    actorName: string,
+    actorRole: UserRole
+  ) => { added: number; skipped: number };
+  saveAttendanceBatch: (
+    bookingId: string,
+    entries: Array<{ studentId: string; status: AttendanceStatus }>,
+    finalize: boolean,
+    actorName: string,
+    actorRole: UserRole
+  ) => { ok: boolean; error?: string };
   resetDemoData: () => void;
 }
 
@@ -629,8 +656,17 @@ export const CampusDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       requesterId: input.requesterId,
       requesterName: input.requesterName,
       requesterRole: input.requesterRole,
+<<<<<<< Updated upstream
       status: 'Under Review',
       facultyReviewed: true,
+=======
+      targetYears: input.targetYears,
+      targetSections: input.targetSections,
+      expectedStudents: input.expectedStudents,
+      additionalStaff: input.additionalStaff,
+      status: initialStatus,
+      facultyReviewed: input.requesterRole === 'faculty',
+>>>>>>> Stashed changes
       createdAt: new Date().toISOString().split('T')[0],
     };
     setState((prev) => ({ ...prev, bookings: [created, ...prev.bookings] }));
@@ -841,6 +877,7 @@ export const CampusDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const reportMaintenance = (ticket: Omit<MaintenanceTicket, 'id' | 'status' | 'createdAt'>) => {
+<<<<<<< Updated upstream
     if (usingFirebase) {
       void campusApi
         .reportMaintenanceIssue({
@@ -857,10 +894,27 @@ export const CampusDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const created: MaintenanceTicket = {
       ...ticket,
       id: `MT-${Date.now()}`,
+=======
+    const uniqueSuffix = `${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
+    const nowDate = new Date().toISOString().split('T')[0];
+    const created: MaintenanceTicket = {
+      ...ticket,
+      id: `CMP-${uniqueSuffix}`,
+>>>>>>> Stashed changes
       status: 'Reported',
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: nowDate,
+      updatedAt: nowDate,
     };
     setState((prev) => ({ ...prev, maintenanceTickets: [created, ...prev.maintenanceTickets] }));
+<<<<<<< Updated upstream
+=======
+    pushNotification(
+      `Technical Complaint ${created.id}`,
+      `${ticket.issueTitle} at ${ticket.venueName} (${ticket.priority} priority) reported by ${ticket.reportedBy}.`,
+      'warning',
+      ['admin', 'superadmin']
+    );
+>>>>>>> Stashed changes
   };
 
   const updateMaintenanceStatus = (
@@ -1067,6 +1121,110 @@ export const CampusDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
+  const addOrImportStudents = (
+    rows: Array<{
+      fullName: string;
+      email: string;
+      identifier: string;
+      department: string;
+      academicYear?: string;
+      section?: string;
+    }>,
+    actorName: string,
+    actorRole: UserRole
+  ) => {
+    if (actorRole !== 'admin' && actorRole !== 'superadmin') {
+      return { added: 0, skipped: rows.length };
+    }
+    const existingIds = new Set(state.users.map((u) => u.identifier.toUpperCase()));
+    const newUsers: UserAccount[] = [];
+    let skipped = 0;
+
+    for (const r of rows) {
+      const id = r.identifier.trim().toUpperCase();
+      if (!id || !r.fullName.trim() || !r.department.trim() || existingIds.has(id)) {
+        skipped++;
+        continue;
+      }
+      existingIds.add(id);
+      newUsers.push({
+        id: `usr-stu-${Date.now()}-${newUsers.length}`,
+        role: 'student',
+        fullName: r.fullName.trim(),
+        email: r.email.trim() || `${id.toLowerCase()}@campusspace.edu`,
+        identifier: id,
+        department: r.department.trim(),
+        academicYear: r.academicYear?.trim() || '3rd Year',
+        section: r.section?.trim() || 'A',
+        verified: true,
+        active: true,
+      });
+    }
+
+    if (newUsers.length > 0) {
+      setState((prev) => ({ ...prev, users: [...newUsers, ...prev.users] }));
+      appendAudit(
+        actorName,
+        actorRole,
+        'IMPORTED_STUDENTS',
+        `${newUsers.length} student record(s)`,
+        `Added ${newUsers.length}, skipped ${skipped} duplicate/invalid rows.`
+      );
+    }
+    return { added: newUsers.length, skipped };
+  };
+
+  const saveAttendanceBatch = (
+    bookingId: string,
+    entries: Array<{ studentId: string; status: AttendanceStatus }>,
+    finalize: boolean,
+    actorName: string,
+    actorRole: UserRole
+  ) => {
+    if (actorRole === 'student') {
+      return { ok: false, error: 'Students are not authorized to record attendance.' };
+    }
+    const booking = state.bookings.find((b) => b.id === bookingId);
+    if (!booking || booking.status !== 'Approved') {
+      return { ok: false, error: 'Attendance can only be recorded for approved events.' };
+    }
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const byKey = new Map(
+        prev.attendanceRecords.map((rec) => [`${rec.bookingId}_${rec.studentId}`, rec])
+      );
+      for (const entry of entries) {
+        const student = prev.users.find((u) => u.id === entry.studentId);
+        if (!student) continue;
+        const key = `${bookingId}_${entry.studentId}`;
+        byKey.set(key, {
+          id: byKey.get(key)?.id || `ATT-${bookingId}-${entry.studentId}`,
+          bookingId,
+          venueId: booking.venueId,
+          eventName: booking.eventName,
+          department: booking.department,
+          date: booking.date,
+          studentId: student.id,
+          studentIdentifier: student.identifier,
+          studentName: student.fullName,
+          status: entry.status,
+          markedBy: actorName,
+          updatedAt: now,
+          finalized: finalize || Boolean(byKey.get(key)?.finalized),
+        });
+      }
+      return { ...prev, attendanceRecords: Array.from(byKey.values()) };
+    });
+    appendAudit(
+      actorName,
+      actorRole,
+      finalize ? 'FINALIZED_ATTENDANCE' : 'SAVED_ATTENDANCE',
+      bookingId,
+      `${entries.length} student attendance record(s) updated.`
+    );
+    return { ok: true };
+  };
+
   const resetDemoData = () => {
     if (usingFirebase) return;
     window.localStorage.removeItem(DEMO_STORAGE_KEY);
@@ -1105,6 +1263,8 @@ export const CampusDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         togglePermission,
         updateSettings,
         markNotificationRead,
+        addOrImportStudents,
+        saveAttendanceBatch,
         resetDemoData,
       }}
     >

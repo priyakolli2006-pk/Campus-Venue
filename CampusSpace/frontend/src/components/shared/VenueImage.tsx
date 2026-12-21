@@ -33,7 +33,7 @@ export const VenueImage: React.FC<VenueImageProps> = ({
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           className={[
-            'w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300',
+            'w-full h-full object-cover object-center group-hover:scale-[1.035] transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:group-hover:scale-100',
             loaded ? 'opacity-100' : 'opacity-90',
           ].join(' ')}
         />

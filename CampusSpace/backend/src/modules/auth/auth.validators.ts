@@ -25,6 +25,7 @@ export const registerUserSchema = z
   });
 
 export const resolveIdentifierSchema = z.object({
+<<<<<<< Updated upstream
   identifier: z.string().trim().min(2, 'Login ID is required.').max(64),
   role: userRoleSchema.optional(),
 });
@@ -43,6 +44,10 @@ export const firstLoginPasswordChangeSchema = z
 
 export const provisionSuperAdminSchema = z.object({
   setupSecret: z.string().min(1, 'Setup secret is required.'),
+=======
+  identifier: z.string().trim().min(2, 'Institutional ID is required.').max(64),
+  role: userRoleSchema.optional(),
+>>>>>>> Stashed changes
 });
 
 export const updateMyProfileSchema = z.object({

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+<<<<<<< Updated upstream
 import {
   browserLocalPersistence,
   browserSessionPersistence,
@@ -17,6 +18,9 @@ import {
   isValidEmailFormat,
   mapFirebaseAuthError,
 } from '@/services/authMessages';
+=======
+import type { UserAccount, UserRole } from '@/types';
+>>>>>>> Stashed changes
 
 export interface LoginCredentials {
   identifier: string;
@@ -24,18 +28,26 @@ export interface LoginCredentials {
   rememberMe?: boolean;
 }
 
+<<<<<<< Updated upstream
 export interface AuthResult {
   ok: boolean;
   error?: string;
   message?: string;
   user?: UserAccount;
   mustChangePassword?: boolean;
+=======
+interface AuthResult {
+  ok: boolean;
+  error?: string;
+  user?: UserAccount;
+>>>>>>> Stashed changes
 }
 
 interface AuthContextValue {
   currentUser: UserAccount | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+<<<<<<< Updated upstream
   mustChangePassword: boolean;
   usingFirebase: boolean;
   login: (creds: LoginCredentials) => Promise<AuthResult>;
@@ -45,13 +57,19 @@ interface AuthContextValue {
   updateProfile: (
     updates: Partial<Pick<UserAccount, 'fullName' | 'phone' | 'designation'>>
   ) => Promise<AuthResult>;
+=======
+  login: (creds: LoginCredentials) => Promise<AuthResult>;
+  logout: () => Promise<void>;
+  updateProfile: (updates: Partial<Pick<UserAccount, 'fullName' | 'phone' | 'designation'>>) => void;
+>>>>>>> Stashed changes
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const SESSION_KEY = 'campusspace_demo_session_v2';
+const LEGACY_SESSION_KEY = 'campusspace_demo_session_v2';
 const VALID_ROLES: UserRole[] = ['student', 'faculty', 'admin', 'superadmin'];
 
+<<<<<<< Updated upstream
 // Development-only mock credential verification; never enabled in production builds or Firebase mode.
 const DEV_MOCK_PASSCODE = 'demo1234';
 const DEV_DEMO_IDS = new Set([
@@ -62,6 +80,9 @@ const DEV_DEMO_IDS = new Set([
 ]);
 
 function normalizeFrontendRole(role: unknown): UserRole | null {
+=======
+function normalizeRole(role: unknown): UserRole | null {
+>>>>>>> Stashed changes
   if (typeof role !== 'string') return null;
   const cleaned = role.trim().toLowerCase().replace(/[^a-z]/g, '');
   if (cleaned === 'superadmin') return 'superadmin';
@@ -70,15 +91,16 @@ function normalizeFrontendRole(role: unknown): UserRole | null {
   return VALID_ROLES.includes(cleaned as UserRole) ? (cleaned as UserRole) : null;
 }
 
-function clearAllSessionStorage() {
+function clearLegacyStorage() {
   try {
-    window.localStorage.removeItem(SESSION_KEY);
-    window.sessionStorage.removeItem(SESSION_KEY);
+    window.localStorage.removeItem(LEGACY_SESSION_KEY);
+    window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
   } catch {
     // Ignore storage errors
   }
 }
 
+<<<<<<< Updated upstream
 function loadInitialDemoUser(): UserAccount | null {
   if (shouldUseFirebase()) return null;
   try {
@@ -161,9 +183,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.localStorage.setItem(SESSION_KEY, serialized);
     } else {
       window.sessionStorage.setItem(SESSION_KEY, serialized);
-    }
-  };
+=======
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(import.meta.env.DEV);
 
+  // Restore server-verified HttpOnly cookie session on initial load (dev only).
+  useEffect(() => {
+    clearLegacyStorage();
+    if (!import.meta.env.DEV) {
+      setIsLoading(false);
+      return;
+>>>>>>> Stashed changes
+    }
+
+<<<<<<< Updated upstream
   const login = async (creds: LoginCredentials): Promise<AuthResult> => {
     const rawId = creds.identifier?.trim() || '';
     if (!rawId) {
@@ -265,6 +299,122 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMustChangePassword(false);
     clearAllSessionStorage();
     return { ok: true, message: AUTH_MESSAGES.LOGOUT_SUCCESS };
+=======
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/dev-auth/session', {
+          method: 'GET',
+          credentials: 'include',
+        });
+        if (!res.ok) {
+          if (!cancelled) setCurrentUser(null);
+          return;
+        }
+        const data = (await res.json()) as { ok?: boolean; user?: Partial<UserAccount> };
+        const validRole = normalizeRole(data.user?.role);
+        if (!cancelled && data.ok && data.user && data.user.id && validRole) {
+          setCurrentUser({ ...(data.user as UserAccount), role: validRole });
+        } else if (!cancelled) {
+          setCurrentUser(null);
+        }
+      } catch {
+        if (!cancelled) setCurrentUser(null);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const login = async (creds: LoginCredentials): Promise<AuthResult> => {
+    if (!import.meta.env.DEV) {
+      return {
+        ok: false,
+        error: 'Authentication service is not configured for production.',
+      };
+    }
+
+    const idTrim = creds.identifier?.trim();
+    if (!idTrim || !creds.password) {
+      return { ok: false, error: 'Institutional ID and password are required.' };
+    }
+
+    try {
+      const res = await fetch('/api/dev-auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          identifier: idTrim,
+          password: creds.password,
+          rememberMe: Boolean(creds.rememberMe),
+        }),
+      });
+
+      const rawText = await res.text();
+      let data: { ok?: boolean; error?: string; user?: Partial<UserAccount> } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
+
+      if (res.status >= 500) {
+        return {
+          ok: false,
+          error:
+            data.error ||
+            'Authentication service error. Ensure the backend dev auth server is running.',
+        };
+      }
+
+      if (res.status === 404) {
+        return {
+          ok: false,
+          error: 'Authentication endpoint not found (/api/dev-auth/login). Restart the dev server.',
+        };
+      }
+
+      const validRole = normalizeRole(data.user?.role);
+      if (!res.ok || !data.ok || !data.user || !data.user.id || !validRole) {
+        return {
+          ok: false,
+          error: data.error || 'Invalid institutional ID or password.',
+        };
+      }
+
+      const authenticatedUser: UserAccount = {
+        ...(data.user as UserAccount),
+        role: validRole,
+      };
+      setCurrentUser(authenticatedUser);
+      return { ok: true, user: authenticatedUser };
+    } catch {
+      return {
+        ok: false,
+        error: 'Authentication server is unreachable. Start the backend dev auth server.',
+      };
+    }
+  };
+
+  const logout = async (): Promise<void> => {
+    setCurrentUser(null);
+    clearLegacyStorage();
+    if (import.meta.env.DEV) {
+      try {
+        await fetch('/api/dev-auth/logout', {
+          method: 'POST',
+          credentials: 'include',
+        });
+      } catch {
+        // Ignore network errors on logout
+      }
+    }
+>>>>>>> Stashed changes
   };
 
   const sendPasswordReset = async (email: string, identifier?: string): Promise<AuthResult> => {
@@ -314,6 +464,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProfile = async (
     updates: Partial<Pick<UserAccount, 'fullName' | 'phone' | 'designation'>>
+<<<<<<< Updated upstream
   ): Promise<AuthResult> => {
     if (usingFirebase) {
       try {
@@ -337,6 +488,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return next;
     });
     return { ok: true, message: 'Profile updated (demo mode).' };
+=======
+  ) => {
+    setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev));
+>>>>>>> Stashed changes
   };
 
   return (
@@ -361,6 +516,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
 }

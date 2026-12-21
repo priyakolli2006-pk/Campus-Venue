@@ -140,9 +140,21 @@ export async function registerUserAccount(
 export async function resolveEmailByIdentifier(
   identifier: string,
   role?: UserRole
+<<<<<<< Updated upstream
 ): Promise<{ email: string }> {
   const normalized = normalizeCode(identifier);
   const db = getDb();
+=======
+): Promise<{ email: string; role: UserRole }> {
+  const normalized = normalizeCode(identifier);
+  let query = getDb()
+    .collection(COLLECTIONS.USERS)
+    .where('identifier', '==', normalized);
+  if (role) {
+    query = query.where('role', '==', role);
+  }
+  const snap = await query.limit(1).get();
+>>>>>>> Stashed changes
 
   const [byLoginId, byIdentifier] = await Promise.all([
     db.collection(COLLECTIONS.USERS).where('loginId', '==', normalized).limit(5).get(),
@@ -169,7 +181,7 @@ export async function resolveEmailByIdentifier(
     throw Errors.forbidden(AUTH_MESSAGES.ACCOUNT_DISABLED);
   }
 
-  return { email: user.email };
+  return { email: user.email, role: user.role };
 }
 
 export async function validateAndSyncSession(uid: string): Promise<{

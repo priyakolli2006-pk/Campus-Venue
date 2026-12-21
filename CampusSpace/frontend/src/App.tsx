@@ -12,19 +12,18 @@ import { VenueDetailsPage } from '@/pages/public/VenueDetailsPage';
 
 // Auth & Error Pages
 import { LoginPage } from '@/pages/auth/LoginPage';
+import { SuperAdminLoginPage } from '@/pages/auth/SuperAdminLoginPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { UnauthorizedPage } from '@/pages/auth/UnauthorizedPage';
 import { NotFoundPage } from '@/pages/auth/NotFoundPage';
 
 // Shared Workflow Views
 import { VenueExplorerView } from '@/components/shared/VenueExplorerView';
-import { AvailabilityCalendarView } from '@/components/shared/AvailabilityCalendarView';
-import { BookingFormView } from '@/components/shared/BookingFormView';
 import { NotificationsView } from '@/components/shared/NotificationsView';
 import { ProfileView } from '@/components/shared/ProfileView';
 import { AnalyticsView } from '@/components/shared/AnalyticsView';
-import { ConflictsView } from '@/components/shared/ConflictsView';
 import { VenueManagementView } from '@/components/shared/VenueManagementView';
+import { AttendanceView } from '@/components/shared/AttendanceView';
 import { EquipmentView } from '@/components/shared/EquipmentView';
 import { MaintenanceView } from '@/components/shared/MaintenanceView';
 import { HelpSupportView } from '@/components/shared/HelpSupportView';
@@ -32,28 +31,38 @@ import { AnnouncementsView } from '@/components/shared/AnnouncementsView';
 
 // Student Pages
 import {
+  StudentAllocationsPage,
   StudentLayout,
-  StudentMyBookingsPage,
   StudentOverviewPage,
-  StudentUpcomingEventsPage,
+  StudentSchedulePage,
 } from '@/pages/student/StudentDashboard';
 
 // Faculty Pages
 import {
-  FacultyDepartmentBookingsPage,
+  FacultyBookVenuePage,
   FacultyEventManagementPage,
   FacultyLayout,
   FacultyMyBookingsPage,
+  FacultyMyComplaintsPage,
   FacultyOverviewPage,
-  FacultyStudentRequestsPage,
+  FacultyRaiseComplaintPage,
+  FacultySchedulePage,
+  FacultyStudentAllocationsPage,
+  FacultyStudentNotificationsPage,
 } from '@/pages/faculty/FacultyDashboard';
 
 // Admin Pages
 import {
+  AdminActivityLogsPage,
   AdminAllBookingsPage,
   AdminBookingRequestsPage,
+  AdminConflictsPage,
+  AdminFacultyManagementPage,
   AdminLayout,
+  AdminMaintenanceSchedulePage,
+  AdminMasterSchedulePage,
   AdminOverviewPage,
+  AdminStudentManagementPage,
   AdminUserVerificationPage,
 } from '@/pages/admin/AdminDashboard';
 
@@ -97,11 +106,11 @@ export const App: React.FC = () => {
               <Route path="/login/student" element={<Navigate to="/login" replace />} />
               <Route path="/login/faculty" element={<Navigate to="/login" replace />} />
               <Route path="/login/admin" element={<Navigate to="/login" replace />} />
-              <Route path="/login/superadmin" element={<Navigate to="/login" replace />} />
+              <Route path="/login/superadmin" element={<SuperAdminLoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-              {/* Student Portal */}
+              {/* Student Portal (Read-Only Allocations) */}
               <Route
                 path="/student"
                 element={
@@ -111,15 +120,18 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<StudentOverviewPage />} />
-                <Route path="venues" element={<VenueExplorerView bookPath="/student/book" />} />
-                <Route path="calendar" element={<AvailabilityCalendarView />} />
-                <Route path="book" element={<BookingFormView successRedirectPath="/student/bookings" />} />
-                <Route path="bookings" element={<StudentMyBookingsPage />} />
-                <Route path="events" element={<StudentUpcomingEventsPage />} />
-                <Route path="issues" element={<MaintenanceView title="Report an Issue" />} />
+                <Route path="allocations" element={<StudentAllocationsPage />} />
+                <Route path="schedule" element={<StudentSchedulePage />} />
                 <Route path="notifications" element={<NotificationsView />} />
                 <Route path="profile" element={<ProfileView />} />
                 <Route path="help" element={<HelpSupportView />} />
+                {/* Redirect legacy booking routes to read-only student overview */}
+                <Route path="venues" element={<Navigate to="/student" replace />} />
+                <Route path="calendar" element={<Navigate to="/student/schedule" replace />} />
+                <Route path="book" element={<Navigate to="/student" replace />} />
+                <Route path="bookings" element={<Navigate to="/student/allocations" replace />} />
+                <Route path="events" element={<Navigate to="/student/allocations" replace />} />
+                <Route path="issues" element={<Navigate to="/student" replace />} />
               </Route>
 
               {/* Faculty Portal */}
@@ -133,14 +145,20 @@ export const App: React.FC = () => {
               >
                 <Route index element={<FacultyOverviewPage />} />
                 <Route path="venues" element={<VenueExplorerView bookPath="/faculty/book" />} />
-                <Route path="calendar" element={<AvailabilityCalendarView />} />
-                <Route path="book" element={<BookingFormView successRedirectPath="/faculty/bookings" />} />
+                <Route path="calendar" element={<Navigate to="/faculty/schedule" replace />} />
+                <Route path="schedule" element={<FacultySchedulePage />} />
+                <Route path="book" element={<FacultyBookVenuePage />} />
                 <Route path="bookings" element={<FacultyMyBookingsPage />} />
-                <Route path="student-requests" element={<FacultyStudentRequestsPage />} />
-                <Route path="department-bookings" element={<FacultyDepartmentBookingsPage />} />
+                <Route path="allocations" element={<FacultyStudentAllocationsPage />} />
+                <Route path="attendance" element={<AttendanceView title="Event Attendance" />} />
+                <Route path="student-notifications" element={<FacultyStudentNotificationsPage />} />
+                <Route path="complaints" element={<FacultyMyComplaintsPage />} />
+                <Route path="complaints/new" element={<FacultyRaiseComplaintPage />} />
+                <Route path="student-requests" element={<Navigate to="/faculty" replace />} />
+                <Route path="department-bookings" element={<Navigate to="/faculty/allocations" replace />} />
                 <Route path="events" element={<FacultyEventManagementPage />} />
-                <Route path="maintenance" element={<MaintenanceView title="Report an Issue" />} />
-                <Route path="notifications" element={<NotificationsView />} />
+                <Route path="maintenance" element={<Navigate to="/faculty/complaints/new" replace />} />
+                <Route path="notifications" element={<Navigate to="/faculty/student-notifications" replace />} />
                 <Route path="profile" element={<ProfileView />} />
                 <Route path="help" element={<HelpSupportView />} />
               </Route>
@@ -155,20 +173,26 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<AdminOverviewPage />} />
-                <Route path="venues" element={<VenueManagementView />} />
                 <Route path="requests" element={<AdminBookingRequestsPage />} />
-                <Route path="all-bookings" element={<AdminAllBookingsPage />} />
-                <Route path="calendar" element={<AvailabilityCalendarView title="Master Calendar" />} />
-                <Route path="conflicts" element={<ConflictsView />} />
-                <Route path="events" element={<FacultyEventManagementPage />} />
+                <Route path="calendar" element={<AdminMasterSchedulePage />} />
+                <Route path="conflicts" element={<AdminConflictsPage />} />
+                <Route path="venues" element={<VenueManagementView />} />
+                <Route path="students" element={<AdminStudentManagementPage />} />
+                <Route path="attendance" element={<AttendanceView title="Campus Attendance Monitor" isAdminView />} />
+                <Route path="faculty" element={<AdminFacultyManagementPage />} />
+                <Route path="departments" element={<SuperAdminDepartmentsPage />} />
                 <Route path="equipment" element={<EquipmentView />} />
-                <Route path="maintenance" element={<MaintenanceView title="Maintenance Management" canManageTickets />} />
-                <Route path="users" element={<AdminUserVerificationPage />} />
-                <Route path="analytics" element={<AnalyticsView />} />
-                <Route path="announcements" element={<AnnouncementsView />} />
+                <Route path="maintenance" element={<MaintenanceView title="Technical Complaints" canManageTickets />} />
+                <Route path="maintenance-schedule" element={<AdminMaintenanceSchedulePage />} />
                 <Route path="notifications" element={<NotificationsView />} />
-                <Route path="settings" element={<SuperAdminSettingsPage />} />
+                <Route path="analytics" element={<AnalyticsView />} />
+                <Route path="activity-logs" element={<AdminActivityLogsPage />} />
                 <Route path="profile" element={<ProfileView />} />
+                <Route path="all-bookings" element={<AdminAllBookingsPage />} />
+                <Route path="events" element={<FacultyEventManagementPage />} />
+                <Route path="users" element={<AdminUserVerificationPage />} />
+                <Route path="announcements" element={<AnnouncementsView />} />
+                <Route path="settings" element={<SuperAdminSettingsPage />} />
               </Route>
 
               {/* Super Admin Portal */}
@@ -183,13 +207,18 @@ export const App: React.FC = () => {
                 <Route index element={<SuperAdminOverviewPage />} />
                 <Route path="campus" element={<SuperAdminCampusManagementPage />} />
                 <Route path="departments" element={<SuperAdminDepartmentsPage />} />
+                <Route path="students" element={<AdminStudentManagementPage />} />
+                <Route path="attendance" element={<AttendanceView title="Campus Attendance Monitor" isAdminView />} />
+                <Route path="faculty" element={<AdminFacultyManagementPage />} />
                 <Route path="users" element={<SuperAdminUserManagementPage />} />
                 <Route path="admins" element={<SuperAdminAdminManagementPage />} />
                 <Route path="permissions" element={<SuperAdminPermissionsPage />} />
                 <Route path="venues" element={<VenueManagementView />} />
                 <Route path="bookings" element={<SuperAdminAllBookingsPage />} />
-                <Route path="calendar" element={<AvailabilityCalendarView title="Master Calendar" />} />
-                <Route path="maintenance" element={<MaintenanceView title="Maintenance Monitoring" canManageTickets />} />
+                <Route path="calendar" element={<AdminMasterSchedulePage />} />
+                <Route path="conflicts" element={<AdminConflictsPage />} />
+                <Route path="complaints" element={<MaintenanceView title="Technical Complaints" canManageTickets />} />
+                <Route path="maintenance" element={<MaintenanceView title="Maintenance Management" canManageTickets />} />
                 <Route path="analytics" element={<AnalyticsView title="Institution Reports & Analytics" />} />
                 <Route path="audit-logs" element={<SuperAdminAuditLogsPage />} />
                 <Route path="security" element={<SuperAdminSecurityPage />} />

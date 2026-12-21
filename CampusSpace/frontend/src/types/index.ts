@@ -32,10 +32,30 @@ export interface UserAccount {
   email: string;
   identifier: string;
   department: string;
+  academicYear?: string;
+  section?: string;
   verified: boolean;
   active: boolean;
   phone?: string;
   designation?: string;
+}
+
+export type AttendanceStatus = 'Present' | 'Absent' | 'Not Marked';
+
+export interface AttendanceRecord {
+  id: string;
+  bookingId: string;
+  venueId: string;
+  eventName: string;
+  department: string;
+  date: string;
+  studentId: string;
+  studentIdentifier: string;
+  studentName: string;
+  status: AttendanceStatus;
+  markedBy: string;
+  updatedAt: string;
+  finalized: boolean;
 }
 
 export interface Department {
@@ -94,6 +114,10 @@ export interface Booking {
   requesterId: string;
   requesterName: string;
   requesterRole: 'student' | 'faculty';
+  targetYears?: string[];
+  targetSections?: string[];
+  expectedStudents?: number;
+  additionalStaff?: number;
   status: BookingStatus;
   facultyReviewed?: boolean;
   facultyRecommendation?: string;
@@ -119,6 +143,8 @@ export interface MaintenanceTicket {
   id: string;
   venueId: string;
   venueName: string;
+  bookingId?: string;
+  category?: string;
   equipmentName: string;
   issueTitle: string;
   description: string;
@@ -129,7 +155,9 @@ export interface MaintenanceTicket {
   assignedTo?: string;
   resolutionNotes?: string;
   attachmentName?: string;
+  imageUrl?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Announcement {
@@ -148,6 +176,17 @@ export interface AppNotification {
   message: string;
   type: 'info' | 'success' | 'warning' | 'error';
   targetRoles: UserRole[];
+  targetDepartment?: string;
+  targetYears?: string[];
+  targetSections?: string[];
+  dedupeKey?: string;
+  eventTitle?: string;
+  venueName?: string;
+  buildingFloor?: string;
+  eventDate?: string;
+  eventTime?: string;
+  facultyName?: string;
+  instructions?: string;
   read: boolean;
   createdAt: string;
 }

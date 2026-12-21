@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/ui/Logo';
+import { MotionReveal } from '@/components/common/MotionReveal';
 
 const FOOTER_LINKS = [
   { id: 'home', label: 'Home' },
@@ -30,7 +31,10 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-[#FFFEFB] border-t border-[#E2E5DC]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <MotionReveal
+        variant="fade"
+        className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <Logo size={26} />
           <span className="text-[13px] text-[#64746B]">
@@ -44,13 +48,13 @@ export const Footer: React.FC = () => {
               key={item.key || item.id}
               href={`#${item.id}`}
               onClick={(e) => handleLinkClick(e, item.id)}
-              className="hover:text-[#183A37]"
+              className="hover:text-[#183A37] transition-colors"
             >
               {item.label}
             </a>
           ))}
         </nav>
-      </div>
+      </MotionReveal>
     </footer>
   );
 };

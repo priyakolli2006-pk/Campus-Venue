@@ -103,7 +103,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     const showLabels = isDrawer || !collapsed;
     return (
       <nav
-        className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden cs-no-scrollbar px-3 py-3 space-y-4"
         aria-label={`${roleLabel} Sidebar`}
       >
         {sidebarGroups.map((group) => (
@@ -147,15 +147,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F5EF] flex">
+    <div className="min-h-screen bg-[#F8F5EF] flex overflow-x-hidden">
       {/* Persistent Desktop/Laptop Sidebar (>=1024px): 250px expanded by default */}
       <aside
         className={[
-          'hidden lg:flex flex-col bg-[#183A37] text-[#F8F5EF] sticky top-0 h-screen transition-all duration-200 shrink-0',
+          'hidden lg:flex flex-col bg-[#183A37] text-[#F8F5EF] sticky top-0 h-screen overflow-hidden transition-all duration-200 shrink-0',
           collapsed ? 'w-[76px]' : 'w-[250px]',
         ].join(' ')}
       >
-        <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2">
+        <div className="shrink-0 h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2">
           {!collapsed && <Logo size={26} lightText />}
           <button
             type="button"
@@ -177,7 +177,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
         {renderGroups(false)}
 
-        <div className="p-3 border-t border-white/10 space-y-1.5">
+        <div className="shrink-0 p-3 border-t border-white/10 space-y-1.5">
           {!collapsed && (
             <div className="px-2 py-1.5 flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-[8px] bg-[#315C50] border border-[#D8C3A5]/40 text-[#D8C3A5] text-[12px] font-bold flex items-center justify-center shrink-0">
@@ -226,7 +226,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               </p>
             </div>
             {renderGroups(true)}
-            <div className="p-3 border-t border-white/10 space-y-1.5">
+            <div className="shrink-0 p-3 border-t border-white/10 space-y-1.5">
               <div className="px-2 py-1.5 flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-[8px] bg-[#315C50] border border-[#D8C3A5]/40 text-[#D8C3A5] text-[12px] font-bold flex items-center justify-center shrink-0">
                   {initials}
