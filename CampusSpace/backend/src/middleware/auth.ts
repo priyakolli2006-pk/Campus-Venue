@@ -4,12 +4,28 @@ import { getDb } from '../config/firebase';
 import { Errors } from '../shared/errors/AppError';
 import type { AuthContextUser, UserAccount, UserRole } from '../shared/types/models';
 
-const VALID_ROLES: ReadonlyArray<UserRole> = ['student', 'faculty', 'admin', 'superadmin'];
+const VALID_ROLES: ReadonlyArray<UserRole> = [
+  'student',
+  'faculty',
+  'coordinator',
+  'maintenance',
+  'admin',
+  'superadmin',
+];
 
 export function normalizeRole(role: unknown): UserRole | null {
   if (typeof role !== 'string') return null;
   const cleaned = role.trim().toLowerCase().replace(/[^a-z]/g, '');
   if (cleaned === 'superadmin') return 'superadmin';
+  if (cleaned === 'hod' || cleaned === 'coordinator' || cleaned === 'departmentcoordinator') {
+    return 'coordinator';
+  }
+  if (cleaned === 'maintenancestaff' || cleaned === 'maintenance') {
+    return 'maintenance';
+  }
+  if (cleaned === 'administrator' || cleaned === 'admin') {
+    return 'admin';
+  }
   return VALID_ROLES.includes(cleaned as UserRole) ? (cleaned as UserRole) : null;
 }
 

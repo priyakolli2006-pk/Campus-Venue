@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { useCampusData } from '@/context/CampusDataContext';
 import { useAuth } from '@/context/AuthContext';
+import { shouldUseFirebase } from '@/services/firebase';
+import { campusApi, extractCallableError } from '@/services/campusApi';
 import { VenueCard } from '@/components/shared/VenueCard';
 import { Button } from '@/components/ui/Button';
 import { computeVenueAvailability, formatReadableDate, toIsoDateLocal } from '@/utils/availability';
@@ -84,6 +86,7 @@ export const HomePage: React.FC = () => {
   const [contactMessage, setContactMessage] = useState('');
   const [contactError, setContactError] = useState('');
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
 
   // Smooth scroll when navigated to /#section
   useEffect(() => {
@@ -128,8 +131,9 @@ export const HomePage: React.FC = () => {
       : `/${currentUser.role}/venues`
     : '/login';
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (contactSubmitting) return;
     if (
       !contactName.trim() ||
       !contactEmail.trim() ||
@@ -140,6 +144,23 @@ export const HomePage: React.FC = () => {
       return;
     }
     setContactError('');
+    if (shouldUseFirebase()) {
+      setContactSubmitting(true);
+      try {
+        await campusApi.submitContactInquiry({
+          name: contactName.trim(),
+          email: contactEmail.trim(),
+          subject: contactSubject.trim(),
+          message: contactMessage.trim(),
+        });
+        setContactSubmitted(true);
+      } catch (err) {
+        setContactError(extractCallableError(err));
+      } finally {
+        setContactSubmitting(false);
+      }
+      return;
+    }
     setContactSubmitted(true);
   };
 
@@ -500,8 +521,8 @@ export const HomePage: React.FC = () => {
                     />
                   </div>
 
-                  <Button type="submit" variant="primary" size="md">
-                    Send Message
+                  <Button type="submit" variant="primary" size="md" disabled={contactSubmitting}>
+                    {contactSubmitting ? 'Sending...' : 'Send Message'}
                   </Button>
                 </form>
               )}

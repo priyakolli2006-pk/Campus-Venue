@@ -22,16 +22,25 @@ export interface RegisterUserInput {
 
 /**
  * Self-registration endpoint.
- * SECURITY: Rejects any attempt to self-assign 'admin' or 'superadmin'.
+ * SECURITY:
+ * - Student self-registration is strictly disabled (institutional provisioning only).
+ * - Admin, Super Admin, Coordinator, and Maintenance roles cannot be self-assigned.
  */
 export async function registerUserAccount(
   input: RegisterUserInput
 ): Promise<{ user: UserAccount; message: string }> {
   const requestedRole = input.role.trim().toLowerCase();
-  if (requestedRole !== 'student' && requestedRole !== 'faculty') {
-    throw Errors.forbidden('Self-registration is restricted to Student and Faculty accounts.');
+  if (requestedRole === 'student') {
+    throw Errors.forbidden(
+      'Student self-registration is disabled. Use your institution-provisioned student record.'
+    );
   }
-  const role: UserRole = requestedRole;
+  if (requestedRole !== 'faculty') {
+    throw Errors.forbidden(
+      'Self-registration is restricted. Privileged accounts must be provisioned by an administrator.'
+    );
+  }
+  const role: UserRole = 'faculty';
 
   const email = normalizeEmail(input.email);
   const identifier = normalizeCode(input.identifier);

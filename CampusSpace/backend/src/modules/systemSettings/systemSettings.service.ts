@@ -82,8 +82,10 @@ export async function updateRolePermissions(
   const snap = await ref.get();
   const prev = snap.exists ? (snap.data() as Partial<RolePermission>) : {};
   const labelMap: Record<UserRole, string> = {
-    student: 'Student',
+    student: 'Student (View Only)',
     faculty: 'Faculty',
+    coordinator: 'Coordinator / HOD',
+    maintenance: 'Maintenance Staff',
     admin: 'Admin',
     superadmin: 'Super Admin',
   };

@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useState } from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 export interface ToastMessage {
   id: string;
   title: string;
-  type: 'success' | 'error' | 'info';
+  type: 'success' | 'error' | 'warning' | 'info';
 }
 
 interface ToastContextValue {
@@ -39,6 +39,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <div className="flex items-center gap-2.5 text-[13.5px] font-medium text-[#183A37]">
               {t.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />}
               {t.type === 'error' && <AlertCircle className="w-4 h-4 text-[#DC2626] shrink-0" />}
+              {t.type === 'warning' && <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />}
               {t.type === 'info' && <Info className="w-4 h-4 text-[#315C50] shrink-0" />}
               <span>{t.title}</span>
             </div>

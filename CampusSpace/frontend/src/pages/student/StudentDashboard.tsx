@@ -9,7 +9,6 @@ import {
   Compass,
   HelpCircle,
   LayoutDashboard,
-  PlusCircle,
   Search,
   User,
 } from 'lucide-react';
@@ -35,19 +34,11 @@ const STUDENT_GROUPS: SidebarGroup[] = [
     ],
   },
   {
-    heading: 'Venue Booking',
+    heading: 'Campus Venues',
     items: [
       { label: 'Explore Venues', to: '/student/venues', icon: <Compass className="w-4 h-4" /> },
       { label: 'Availability', to: '/student/calendar', icon: <Calendar className="w-4 h-4" /> },
-      { label: 'Book Venue', to: '/student/book', icon: <PlusCircle className="w-4 h-4" /> },
-      { label: 'My Bookings', to: '/student/bookings', icon: <ClipboardList className="w-4 h-4" /> },
-    ],
-  },
-  {
-    heading: 'Campus Activities',
-    items: [
       { label: 'Campus Events', to: '/student/events', icon: <CalendarCheck className="w-4 h-4" /> },
-      { label: 'Report an Issue', to: '/student/issues', icon: <AlertTriangle className="w-4 h-4" /> },
     ],
   },
   {

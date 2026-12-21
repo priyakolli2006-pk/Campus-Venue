@@ -5,6 +5,7 @@ backend/node_modules/
 
 # Build outputs
 frontend/dist/
+frontend/tsconfig.tsbuildinfo
 backend/lib/
 backend/dist/
 

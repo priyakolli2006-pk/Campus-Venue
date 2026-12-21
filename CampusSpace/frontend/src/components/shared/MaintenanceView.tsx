@@ -72,7 +72,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
         </p>
       </div>
 
-      {!canManageTickets && (
+      {!canManageTickets && currentUser?.role !== 'student' && (
         <form
           onSubmit={handleReport}
           className="bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] p-5 space-y-4 max-w-3xl"

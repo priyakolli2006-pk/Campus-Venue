@@ -3,8 +3,15 @@ import { AUTH_MESSAGES } from '../../config/authMessages';
 import { CAMPUS_DEFAULTS } from '../../config/constants';
 import { isValidIsoDate, isValidTime24 } from '../utils/time';
 
-export const userRoleSchema = z.enum(['student', 'faculty', 'admin', 'superadmin']);
-export const selfRegisterRoleSchema = z.enum(['student', 'faculty']);
+export const userRoleSchema = z.enum([
+  'student',
+  'faculty',
+  'coordinator',
+  'maintenance',
+  'admin',
+  'superadmin',
+]);
+export const selfRegisterRoleSchema = z.enum(['faculty']);
 
 export const bookingStatusSchema = z.enum([
   'Pending',

@@ -1,4 +1,10 @@
-export type UserRole = 'student' | 'faculty' | 'admin' | 'superadmin';
+export type UserRole =
+  | 'student'
+  | 'faculty'
+  | 'coordinator'
+  | 'maintenance'
+  | 'admin'
+  | 'superadmin';
 
 export type BookingStatus =
   | 'Pending'

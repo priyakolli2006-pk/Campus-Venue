@@ -41,8 +41,8 @@ export const UnauthorizedPage: React.FC = () => {
               <Button
                 variant="secondary"
                 className="w-full sm:w-auto"
-                onClick={() => {
-                  logout();
+                onClick={async () => {
+                  await logout();
                   navigate('/login');
                 }}
               >

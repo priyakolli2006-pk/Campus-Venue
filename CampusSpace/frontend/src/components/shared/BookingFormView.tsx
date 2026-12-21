@@ -26,7 +26,7 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { venues, departments, hasTimeConflict, submitBookingRequest } = useCampusData();
+  const { venues, departments, hasTimeConflict, submitBookingRequestAsync } = useCampusData();
 
   const initialVenue =
     searchParams.get('venueId') ||
@@ -56,6 +56,7 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
   const [additionalRequirements, setAdditionalRequirements] = useState('');
   const [error, setError] = useState('');
   const [successId, setSuccessId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const selectedVenue = useMemo(
     () => venues.find((v) => v.id === venueId),
@@ -77,16 +78,22 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
     if (!currentUser) return;
+    if (currentUser.role === 'student') {
+      setError('Student accounts are view-only and cannot create bookings.');
+      return;
+    }
     if (!eventName.trim() || !purpose.trim()) {
       setError('Event Name and Purpose of Booking are required.');
       return;
     }
 
-    const res = submitBookingRequest({
+    setSubmitting(true);
+    const res = await submitBookingRequestAsync({
       venueId,
       eventName: eventName.trim(),
       eventType,
@@ -97,13 +104,13 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
       expectedParticipants,
       purpose: purpose.trim(),
       requiredEquipment,
-      facultyCoordinator:
-        currentUser.role === 'student' ? facultyCoordinator.trim() : undefined,
+      facultyCoordinator: undefined,
       additionalRequirements: additionalRequirements.trim() || undefined,
       requesterId: currentUser.id,
       requesterName: currentUser.fullName,
-      requesterRole: currentUser.role === 'faculty' ? 'faculty' : 'student',
+      requesterRole: 'faculty',
     });
+    setSubmitting(false);
 
     if (!res.ok) {
       setError(res.error || 'Could not submit booking request.');
@@ -394,9 +401,9 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
             type="submit"
             variant="primary"
             size="lg"
-            disabled={venueUnderMaintenance || capacityExceeded || Boolean(liveConflict)}
+            disabled={submitting || venueUnderMaintenance || capacityExceeded || Boolean(liveConflict)}
           >
-            Submit Request
+            {submitting ? 'Submitting...' : 'Submit Request'}
           </Button>
         </div>
       </form>

@@ -9,12 +9,23 @@ export const ProfileView: React.FC = () => {
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [designation, setDesignation] = useState(currentUser?.designation || '');
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   if (!currentUser) return null;
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile({ fullName, phone, designation });
+    if (saving) return;
+    setError('');
+    setSaved(false);
+    setSaving(true);
+    const res = await updateProfile({ fullName, phone, designation });
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not update profile.');
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -90,10 +101,13 @@ export const ProfileView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 pt-2">
-            <Button type="submit" variant="primary" size="md">
-              Save Changes
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Button type="submit" variant="primary" size="md" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Changes'}
             </Button>
+            {error && (
+              <span className="text-[13px] font-semibold text-[#DC2626]">{error}</span>
+            )}
             {saved && (
               <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#16A34A]">
                 <CheckCircle2 className="w-4 h-4" />

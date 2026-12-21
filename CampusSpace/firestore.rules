@@ -18,6 +18,14 @@ service cloud.firestore {
       return role() == 'faculty';
     }
 
+    function isCoordinator() {
+      return role() == 'coordinator' || role() == 'hod';
+    }
+
+    function isMaintenance() {
+      return role() == 'maintenance';
+    }
+
     function isAdmin() {
       return role() == 'admin';
     }
@@ -75,7 +83,7 @@ service cloud.firestore {
       allow read: if isAdminOrAbove()
         || (isSignedIn() && resource.data.requesterId == request.auth.uid)
         || (isSignedIn() && resource.data.status == 'Approved')
-        || (isFaculty() && (
+        || ((isFaculty() || isCoordinator()) && (
               resource.data.department == myDepartment()
               || (resource.data.requesterRole == 'student' && resource.data.status == 'Pending')
            ));
@@ -93,11 +101,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Infrastructure recovery / maintenance tickets
+    // Infrastructure recovery / maintenance tickets (Students are view-only, cannot create)
     match /maintenanceTickets/{ticketId} {
       allow read: if isAdminOrAbove()
+        || isMaintenance()
         || isFaculty()
-        || (isStudent() && resource.data.reportedById == request.auth.uid);
+        || isCoordinator();
       allow write: if false;
     }
 

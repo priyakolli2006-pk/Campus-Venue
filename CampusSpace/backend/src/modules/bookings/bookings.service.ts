@@ -109,6 +109,9 @@ export async function createBookingRequest(
   },
   actor: AuthContextUser
 ): Promise<Booking> {
+  if (actor.role === 'student') {
+    throw Errors.forbidden('Student accounts are view-only and cannot create bookings.');
+  }
   if (input.startTime >= input.endTime) {
     throw Errors.invalidInput('End time must be later than start time.');
   }

@@ -1,18 +1,34 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/common/ToastContext';
 
 export const ForgotPasswordPage: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { sendPasswordReset } = useAuth();
+  const { showToast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!identifier.trim() || !email.trim()) return;
+    if (loading) return;
+    setError('');
+    setLoading(true);
+    const res = await sendPasswordReset(email, identifier);
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not send reset link.');
+      showToast(res.error || 'Could not send reset link.', 'error');
+      return;
+    }
     setSent(true);
+    showToast(res.message || 'Password reset email sent.', 'success');
   };
 
   return (
@@ -38,6 +54,12 @@ export const ForgotPasswordPage: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-[8px] bg-[#FEE2E2] text-[#DC2626] text-[13px] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
               <div>
                 <label className="block text-[13px] font-semibold text-[#183A37] mb-1">
                   Institutional ID
@@ -64,8 +86,8 @@ export const ForgotPasswordPage: React.FC = () => {
                   required
                 />
               </div>
-              <Button type="submit" variant="primary" size="md" fullWidth>
-                Send Recovery Link
+              <Button type="submit" variant="primary" size="md" fullWidth disabled={loading}>
+                {loading ? 'Sending...' : 'Send Recovery Link'}
               </Button>
             </form>
           )}

@@ -50,7 +50,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, usingFirebase } = useAuth();
   const { notifications, markNotificationRead, resetDemoData } = useCampusData();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -75,8 +75,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       .find((i) => i.to === location.pathname)?.label ||
     (segments.length > 1 ? segments[segments.length - 1].replace(/-/g, ' ') : 'Dashboard');
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    const res = await logout();
+    if (res.ok) {
+      showToast(res.message || '✅ You have logged out successfully.', 'success');
+    } else if (res.error) {
+      showToast(res.error, 'error');
+    }
     navigate('/login');
   };
 
@@ -357,18 +362,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                     <User className="w-4 h-4 text-[#315C50]" />
                     <span>My Profile</span>
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetDemoData();
-                      setProfileOpen(false);
-                      showToast('Demo data reset to initial state', 'info');
-                    }}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-[13px] text-[#183A37] hover:bg-[#E8EDE4] cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4 text-[#315C50]" />
-                    <span>Reset Demo Data</span>
-                  </button>
+                  {!usingFirebase && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetDemoData();
+                        setProfileOpen(false);
+                        showToast('Demo data reset to initial state', 'info');
+                      }}
+                      className="w-full flex items-center gap-2 px-4 py-2 text-[13px] text-[#183A37] hover:bg-[#E8EDE4] cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4 text-[#315C50]" />
+                      <span>Reset Demo Data</span>
+                    </button>
+                  )}
                   <div className="my-1 border-t border-[#E2E5DC]" />
                   <button
                     type="button"

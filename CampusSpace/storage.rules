@@ -39,10 +39,18 @@ service firebase.storage {
       allow delete: if isAdminOrAbove();
     }
 
-    // Infrastructure issue attachments: authenticated users upload validated images <= 5MB
+    function isStudent() {
+      return role() == 'student';
+    }
+
+    function isAuthorizedStaff() {
+      return isSignedIn() && !isStudent();
+    }
+
+    // Infrastructure issue attachments: authorized staff only (students are view-only)
     match /infrastructure/{ticketId}/{fileName} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && isValidImage();
+      allow read: if isAuthorizedStaff();
+      allow write: if isAuthorizedStaff() && isValidImage();
       allow delete: if isAdminOrAbove();
     }
 

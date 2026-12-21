@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/common/ToastContext';
 import { Logo } from '@/components/ui/Logo';
 import { Button } from '@/components/ui/Button';
+import { AUTH_LOADING_MESSAGES, AUTH_MESSAGES } from '@/services/authMessages';
 
 export const LoginPage: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
@@ -14,32 +16,46 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
 
   const { login, isAuthenticated, currentUser } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   if (isAuthenticated && currentUser) {
     return <Navigate to={`/${currentUser.role}`} replace />;
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
+
+    if (!identifier.trim()) {
+      setError(AUTH_MESSAGES.EMPTY_EMAIL);
+      showToast(AUTH_MESSAGES.EMPTY_EMAIL, 'warning');
+      return;
+    }
+    if (!password) {
+      setError(AUTH_MESSAGES.EMPTY_PASSWORD);
+      showToast(AUTH_MESSAGES.EMPTY_PASSWORD, 'warning');
+      return;
+    }
+
     setLoading(true);
+    const result = await login({
+      identifier,
+      password,
+      rememberMe,
+    });
+    setLoading(false);
 
-    setTimeout(() => {
-      const result = login({
-        identifier,
-        password,
-        rememberMe,
-      });
+    if (!result.ok || !result.user) {
+      const msg = result.error || AUTH_MESSAGES.UNKNOWN_ERROR;
+      setError(msg);
+      showToast(msg, msg.startsWith('⚠️') ? 'warning' : 'error');
+      return;
+    }
 
-      setLoading(false);
-      if (!result.ok || !result.user) {
-        setError(result.error || 'Invalid institutional ID or password.');
-        return;
-      }
-
-      navigate(`/${result.user.role}`, { replace: true });
-    }, 150);
+    showToast(result.message || AUTH_MESSAGES.LOGIN_SUCCESS, 'success');
+    navigate(`/${result.user.role}`, { replace: true });
   };
 
   return (
@@ -132,7 +148,7 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <Button type="submit" variant="primary" size="lg" fullWidth disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign in'}
+              {loading ? AUTH_LOADING_MESSAGES.SIGNING_IN : 'Sign in'}
             </Button>
           </form>
         </div>
