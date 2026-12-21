@@ -2,8 +2,176 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Phase 1 placeholder rules: deny all direct client writes by default.
-    // Detailed role-based rules will be implemented in Phase 7.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : null;
+    }
+
+    function isStudent() {
+      return role() == 'student';
+    }
+
+    function isFaculty() {
+      return role() == 'faculty';
+    }
+
+    function isAdmin() {
+      return role() == 'admin';
+    }
+
+    function isSuperAdmin() {
+      return role() == 'superadmin';
+    }
+
+    function isAdminOrAbove() {
+      return isAdmin() || isSuperAdmin();
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function myDepartment() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department;
+    }
+
+    // Public aggregated stats (safe counts only, written by backend triggers)
+    match /systemStats/{docId} {
+      allow read: if docId == 'public';
+      allow write: if false;
+    }
+
+    // User profiles: owner or Admin/Super Admin can read; ALL privileged mutations via Cloud Functions
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdminOrAbove();
+      allow create, delete: if false;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['fullName', 'phone', 'designation', 'photoUrl', 'updatedAt']);
+    }
+
+    // Departments & buildings: read-only on client; Super Admin mutates via Cloud Functions
+    match /departments/{deptId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /buildings/{buildingId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Venues: public read for active venues; mutations via Cloud Functions
+    match /venues/{venueId} {
+      allow read: if resource.data.active != false || isAdminOrAbove();
+      allow write: if false;
+    }
+
+    // Bookings: strict RBAC read; ALL writes go through transactional Cloud Functions
+    match /bookings/{bookingId} {
+      allow read: if isAdminOrAbove()
+        || (isSignedIn() && resource.data.requesterId == request.auth.uid)
+        || (isSignedIn() && resource.data.status == 'Approved')
+        || (isFaculty() && (
+              resource.data.department == myDepartment()
+              || (resource.data.requesterRole == 'student' && resource.data.status == 'Pending')
+           ));
+      allow write: if false;
+    }
+
+    // Internal concurrency locks — backend Admin SDK only
+    match /bookingLocks/{lockId} {
+      allow read, write: if false;
+    }
+
+    // Equipment inventory: authenticated read; mutations via Cloud Functions
+    match /equipment/{equipmentId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Infrastructure recovery / maintenance tickets
+    match /maintenanceTickets/{ticketId} {
+      allow read: if isAdminOrAbove()
+        || isFaculty()
+        || (isStudent() && resource.data.reportedById == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Notifications: per-user or role-targeted; owner may mark read or delete own
+    match /notifications/{notificationId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid)
+        || (isSignedIn() && !('userId' in resource.data) && role() in resource.data.targetRoles)
+        || (isSignedIn() && resource.data.userId == null && role() in resource.data.targetRoles);
+      allow create: if false;
+      allow update: if isSignedIn()
+        && (
+          (resource.data.userId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
+          || ((!('userId' in resource.data) || resource.data.userId == null)
+            && role() in resource.data.targetRoles
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']))
+        );
+      allow delete: if isSuperAdmin()
+        || isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // Announcements: users read active published items targeted to their role
+    match /announcements/{announcementId} {
+      allow read: if isAdminOrAbove()
+        || (isSignedIn()
+            && resource.data.active == true
+            && resource.data.published == true
+            && role() in resource.data.targetRoles);
+      allow write: if false;
+    }
+
+    // Contact inquiries: Admin & Super Admin read only; writes via Cloud Function
+    match /contactInquiries/{inquiryId} {
+      allow read: if isAdminOrAbove();
+      allow write: if false;
+    }
+
+    // Immutable audit logs: Super Admin read only; ZERO client writes
+    match /auditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // Real backup metadata: Super Admin read only
+    match /backups/{backupId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // Global settings & RBAC matrix: Admin/Super Admin read; mutations via Super Admin Cloud Functions
+    match /settings/{docId} {
+      allow read: if isAdminOrAbove();
+      allow write: if false;
+    }
+
+    match /permissions/{roleId} {
+      allow read: if isAdminOrAbove();
+      allow write: if false;
+    }
+
+    // Daily analytics snapshots: Admin/Super Admin read only
+    match /analyticsDaily/{dateId} {
+      allow read: if isAdminOrAbove();
+      allow write: if false;
+    }
+
+    // Rate limiting state — Admin SDK only
+    match /rateLimits/{bucketId} {
+      allow read, write: if false;
+    }
+
+    // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
     }

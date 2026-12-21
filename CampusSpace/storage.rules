@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : null;
+    }
+
+    function isAdminOrAbove() {
+      return role() == 'admin' || role() == 'superadmin';
+    }
+
+    function isSuperAdmin() {
+      return role() == 'superadmin';
+    }
+
+    function isValidImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Profile images: owner can upload/update validated images <= 5MB
+    match /profiles/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+      allow delete: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+    }
+
+    // Venue images: public read; Admin/Super Admin upload validated images <= 5MB
+    match /venues/{venueId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdminOrAbove() && isValidImage();
+      allow delete: if isAdminOrAbove();
+    }
+
+    // Infrastructure issue attachments: authenticated users upload validated images <= 5MB
+    match /infrastructure/{ticketId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidImage();
+      allow delete: if isAdminOrAbove();
+    }
+
+    // Real Firestore backups: Super Admin read only; client writes strictly forbidden (Admin SDK only)
+    match /backups/{fileName} {
+      allow read: if isSuperAdmin();
+      allow write, delete: if false;
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

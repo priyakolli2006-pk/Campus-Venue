@@ -1,6 +1,33 @@
 export const CAMPUS_DEFAULTS = {
+  REGION: process.env.CAMPUS_REGION || 'asia-south1',
   TIMEZONE: process.env.CAMPUS_TIMEZONE || 'Asia/Kolkata',
   NO_SHOW_GRACE_MINUTES: Number(process.env.NO_SHOW_GRACE_MINUTES || 15),
   SIR_ESCALATION_ALTERNATE_SECONDS: Number(process.env.SIR_ESCALATION_ALTERNATE_SECONDS || 30),
   SIR_ESCALATION_ADMIN_SECONDS: Number(process.env.SIR_ESCALATION_ADMIN_SECONDS || 60),
+  MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,
+  ALLOWED_IMAGE_MIME_TYPES: ['image/jpeg', 'image/png', 'image/webp'] as const,
+  DEFAULT_PAGE_SIZE: 20,
+  MAX_PAGE_SIZE: 100,
+  MIN_PASSWORD_LENGTH: 8,
+} as const;
+
+export const COLLECTIONS = {
+  USERS: 'users',
+  DEPARTMENTS: 'departments',
+  BUILDINGS: 'buildings',
+  VENUES: 'venues',
+  BOOKINGS: 'bookings',
+  BOOKING_LOCKS: 'bookingLocks',
+  EQUIPMENT: 'equipment',
+  MAINTENANCE_TICKETS: 'maintenanceTickets',
+  NOTIFICATIONS: 'notifications',
+  ANNOUNCEMENTS: 'announcements',
+  CONTACT_INQUIRIES: 'contactInquiries',
+  AUDIT_LOGS: 'auditLogs',
+  BACKUPS: 'backups',
+  SETTINGS: 'settings',
+  PERMISSIONS: 'permissions',
+  SYSTEM_STATS: 'systemStats',
+  ANALYTICS_DAILY: 'analyticsDaily',
+  RATE_LIMITS: 'rateLimits',
 } as const;
