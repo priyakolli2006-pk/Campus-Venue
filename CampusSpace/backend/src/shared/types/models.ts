@@ -56,21 +56,26 @@ export type NotificationType =
 
 export interface UserAccount {
   id: string;
-  role: UserRole;
+  uid?: string;
+  role: UserRole | 'SUPER_ADMIN';
   fullName: string;
   email: string;
   identifier: string;
+  loginId?: string;
+  accountStatus?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
   department: string;
   departmentId?: string;
   verified: boolean;
   active: boolean;
   emailVerified?: boolean;
+  mustChangePassword?: boolean;
+  permissions?: string[];
   phone?: string;
   designation?: string;
   photoUrl?: string;
   createdAt: string;
   updatedAt: string;
-  lastLoginAt?: string;
+  lastLoginAt?: string | null;
 }
 
 export interface Department {
@@ -325,6 +330,7 @@ export interface RolePermission {
   canManageAdmins: boolean;
   canOverrideBookings: boolean;
   canConfigureSystem: boolean;
+  grantedPermissions?: string[];
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -338,4 +344,5 @@ export interface AuthContextUser {
   department: string;
   active: boolean;
   verified: boolean;
+  mustChangePassword?: boolean;
 }

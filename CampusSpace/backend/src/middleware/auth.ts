@@ -6,8 +6,19 @@ import type { AuthContextUser, UserAccount, UserRole } from '../shared/types/mod
 
 const VALID_ROLES: ReadonlyArray<UserRole> = ['student', 'faculty', 'admin', 'superadmin'];
 
+export function normalizeRole(role: unknown): UserRole | null {
+  if (typeof role !== 'string') return null;
+  const cleaned = role.trim().toLowerCase().replace(/[^a-z]/g, '');
+  if (cleaned === 'superadmin') return 'superadmin';
+  return VALID_ROLES.includes(cleaned as UserRole) ? (cleaned as UserRole) : null;
+}
+
 export function isValidRole(role: unknown): role is UserRole {
-  return typeof role === 'string' && VALID_ROLES.includes(role as UserRole);
+  return normalizeRole(role) !== null;
+}
+
+export function isSuperAdminRole(role: unknown): boolean {
+  return normalizeRole(role) === 'superadmin';
 }
 
 /**
@@ -29,14 +40,19 @@ export async function requireAuth(request: CallableRequest<unknown>): Promise<Au
   }
 
   const userData = snap.data() as UserAccount;
-  if (userData.active === false) {
+  if (
+    userData.active === false ||
+    userData.accountStatus === 'INACTIVE' ||
+    userData.accountStatus === 'SUSPENDED'
+  ) {
     throw Errors.forbidden('❌ Your account has been deactivated. Please contact the administrator.');
   }
 
-  const claimRole = request.auth.token?.role;
-  const authoritativeRole = isValidRole(claimRole) ? claimRole : userData.role;
+  const claimRole = normalizeRole(request.auth.token?.role);
+  const docRole = normalizeRole(userData.role);
+  const authoritativeRole = claimRole ?? docRole;
 
-  if (!isValidRole(authoritativeRole)) {
+  if (!authoritativeRole) {
     throw Errors.forbidden('Account role is not configured properly.');
   }
 
@@ -45,10 +61,11 @@ export async function requireAuth(request: CallableRequest<unknown>): Promise<Au
     email: userData.email,
     role: authoritativeRole,
     fullName: userData.fullName,
-    identifier: userData.identifier,
+    identifier: userData.loginId || userData.identifier,
     department: userData.department,
     active: userData.active,
     verified: userData.verified,
+    mustChangePassword: Boolean(userData.mustChangePassword),
   };
 }
 

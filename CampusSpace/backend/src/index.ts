@@ -20,6 +20,8 @@ export {
   registerUser,
   resolveLoginIdentifier,
   validateSession,
+  changeInitialPassword,
+  provisionInitialSuperAdminOnce,
   syncEmailVerification,
   verifyPasswordResetEligibility,
 } from './modules/auth/auth.controller';

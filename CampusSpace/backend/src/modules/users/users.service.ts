@@ -7,6 +7,7 @@ import type { AuthContextUser, UserAccount, UserRole } from '../../shared/types/
 import { cleanString, normalizeCode, normalizeEmail } from '../../shared/utils/sanitize';
 import { appendAuditLog } from '../auditLogs/auditLogs.service';
 import { createNotification } from '../notifications/notifications.service';
+import { isSuperAdminRole, normalizeRole } from '../../middleware/auth';
 
 export async function listUsers(params: {
   search?: string;
@@ -91,7 +92,8 @@ export async function setUserVerification(
   if (!snap.exists) throw Errors.notFound('User');
 
   const target = snap.data() as UserAccount;
-  if (actor.role === 'admin' && (target.role === 'admin' || target.role === 'superadmin')) {
+  const targetRole = normalizeRole(target.role) || 'student';
+  if (actor.role === 'admin' && (targetRole === 'admin' || targetRole === 'superadmin')) {
     throw Errors.forbidden('Admins can only verify student and faculty accounts.');
   }
 
@@ -101,7 +103,7 @@ export async function setUserVerification(
   await Promise.all([
     createNotification({
       userId: targetUserId,
-      targetRoles: [target.role],
+      targetRoles: [targetRole],
       title: verified ? 'Account Verified' : 'Account Verification Revoked',
       message: verified
         ? 'Your CampusSpace institutional account has been verified.'
@@ -143,23 +145,28 @@ export async function setUserActiveStatus(
   if (!snap.exists) throw Errors.notFound('User');
 
   const target = snap.data() as UserAccount;
-  if (actor.role === 'admin' && (target.role === 'admin' || target.role === 'superadmin')) {
+  const targetRole = normalizeRole(target.role) || 'student';
+  if (actor.role === 'admin' && (targetRole === 'admin' || targetRole === 'superadmin')) {
     throw Errors.forbidden('Only Super Admin can suspend or reactivate admin accounts.');
   }
 
-  if (target.role === 'superadmin' && !active) {
-    const activeSuperAdmins = await db
-      .collection(COLLECTIONS.USERS)
-      .where('role', '==', 'superadmin')
-      .where('active', '==', true)
-      .get();
-    if (activeSuperAdmins.size <= 1) {
+  if (isSuperAdminRole(target.role) && !active) {
+    const [lower, upper] = await Promise.all([
+      db.collection(COLLECTIONS.USERS).where('role', '==', 'superadmin').where('active', '==', true).get(),
+      db.collection(COLLECTIONS.USERS).where('role', '==', 'SUPER_ADMIN').where('active', '==', true).get(),
+    ]);
+    const uniqueIds = new Set([...lower.docs.map((d) => d.id), ...upper.docs.map((d) => d.id)]);
+    if (uniqueIds.size <= 1) {
       throw Errors.invalidInput('Cannot deactivate the last active Super Admin account.');
     }
   }
 
   const now = new Date().toISOString();
-  await ref.update({ active, updatedAt: now });
+  await ref.update({
+    active,
+    accountStatus: active ? 'ACTIVE' : 'INACTIVE',
+    updatedAt: now,
+  });
   const auth = getAdminAuth();
   await auth.updateUser(targetUserId, { disabled: !active }).catch(() => undefined);
   if (!active) {
@@ -169,7 +176,7 @@ export async function setUserActiveStatus(
   await Promise.all([
     createNotification({
       userId: targetUserId,
-      targetRoles: [target.role],
+      targetRoles: [targetRole],
       title: active ? 'Account Reactivated' : 'Account Deactivated',
       message: active
         ? 'Your CampusSpace account has been reactivated.'
@@ -210,13 +217,13 @@ export async function assignUserRole(
     throw Errors.invalidInput('Super Admin cannot demote their own account.');
   }
 
-  if (target.role === 'superadmin' && role !== 'superadmin') {
-    const superAdmins = await db
-      .collection(COLLECTIONS.USERS)
-      .where('role', '==', 'superadmin')
-      .where('active', '==', true)
-      .get();
-    if (superAdmins.size <= 1) {
+  if (isSuperAdminRole(target.role) && role !== 'superadmin') {
+    const [lower, upper] = await Promise.all([
+      db.collection(COLLECTIONS.USERS).where('role', '==', 'superadmin').where('active', '==', true).get(),
+      db.collection(COLLECTIONS.USERS).where('role', '==', 'SUPER_ADMIN').where('active', '==', true).get(),
+    ]);
+    const uniqueIds = new Set([...lower.docs.map((d) => d.id), ...upper.docs.map((d) => d.id)]);
+    if (uniqueIds.size <= 1) {
       throw Errors.invalidInput('Cannot demote the last active Super Admin.');
     }
   }
@@ -379,12 +386,13 @@ export async function deleteUserAccount(
   if (!snap.exists) throw Errors.notFound('User');
 
   const target = snap.data() as UserAccount;
-  if (target.role === 'superadmin') {
-    const superAdmins = await db
-      .collection(COLLECTIONS.USERS)
-      .where('role', '==', 'superadmin')
-      .get();
-    if (superAdmins.size <= 1) {
+  if (isSuperAdminRole(target.role)) {
+    const [lower, upper] = await Promise.all([
+      db.collection(COLLECTIONS.USERS).where('role', '==', 'superadmin').get(),
+      db.collection(COLLECTIONS.USERS).where('role', '==', 'SUPER_ADMIN').get(),
+    ]);
+    const uniqueIds = new Set([...lower.docs.map((d) => d.id), ...upper.docs.map((d) => d.id)]);
+    if (uniqueIds.size <= 1) {
       throw Errors.invalidInput('Cannot delete the last Super Admin account.');
     }
   }

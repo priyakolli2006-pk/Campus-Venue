@@ -25,8 +25,24 @@ export const registerUserSchema = z
   });
 
 export const resolveIdentifierSchema = z.object({
-  identifier: z.string().trim().min(2, 'Institutional ID is required.').max(64),
-  role: userRoleSchema,
+  identifier: z.string().trim().min(2, 'Login ID is required.').max(64),
+  role: userRoleSchema.optional(),
+});
+
+export const firstLoginPasswordChangeSchema = z
+  .object({
+    newPassword: passwordSchema
+      .refine((v) => /[A-Za-z]/.test(v), 'Password must contain at least one letter.')
+      .refine((v) => /\d/.test(v), 'Password must contain at least one number.'),
+    confirmPassword: z.string({ required_error: AUTH_MESSAGES.PASSWORD_MISMATCH }),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: AUTH_MESSAGES.PASSWORD_MISMATCH,
+    path: ['confirmPassword'],
+  });
+
+export const provisionSuperAdminSchema = z.object({
+  setupSecret: z.string().min(1, 'Setup secret is required.'),
 });
 
 export const updateMyProfileSchema = z.object({

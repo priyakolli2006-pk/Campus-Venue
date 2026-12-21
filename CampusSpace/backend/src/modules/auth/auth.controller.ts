@@ -8,11 +8,18 @@ import type { UserAccount } from '../../shared/types/models';
 import { createCallable, ok } from '../../shared/utils/response';
 import { normalizeCode, normalizeEmail } from '../../shared/utils/sanitize';
 import {
+  completeFirstLoginPasswordChange,
   registerUserAccount,
   resolveEmailByIdentifier,
   validateAndSyncSession,
 } from './auth.service';
 import {
+  provisionInitialSuperAdmin,
+  verifySetupSecret,
+} from './superAdmin.service';
+import {
+  firstLoginPasswordChangeSchema,
+  provisionSuperAdminSchema,
   registerUserSchema,
   requestPasswordResetSchema,
   resolveIdentifierSchema,
@@ -37,9 +44,49 @@ export const resolveLoginIdentifier = createCallable(
 
 export const validateSession = createCallable('validateSession', async (request) => {
   const caller = await requireAuth(request);
-  const user = await validateAndSyncSession(caller.uid);
-  return ok({ user }, AUTH_MESSAGES.LOGIN_SUCCESS);
+  const session = await validateAndSyncSession(caller.uid);
+  return ok(session, AUTH_MESSAGES.LOGIN_SUCCESS);
 });
+
+export const changeInitialPassword = createCallable('changeInitialPassword', async (request) => {
+  const caller = await requireAuth(request);
+  const { newPassword } = firstLoginPasswordChangeSchema.parse(request.data);
+  const result = await completeFirstLoginPasswordChange(caller.uid, newPassword);
+  return ok(result, 'Password updated successfully.');
+});
+
+/**
+ * Secret-protected, one-time initial Super Admin provisioning callable.
+ * Immediately rejects if INITIAL_SETUP_SECRET is unset/invalid OR if a Super Admin already exists.
+ */
+export const provisionInitialSuperAdminOnce = createCallable(
+  'provisionInitialSuperAdminOnce',
+  async (request) => {
+    const { setupSecret } = provisionSuperAdminSchema.parse(request.data);
+    await enforceRateLimit('initial_superadmin_setup', 5, 60 * 60 * 1000);
+    if (!verifySetupSecret(setupSecret)) {
+      throw Errors.forbidden('Invalid or unconfigured setup authorization.');
+    }
+    const provisioned = await provisionInitialSuperAdmin('Protected One-Time Setup Endpoint');
+    return ok(
+      {
+        uid: provisioned.uid,
+        fullName: provisioned.fullName,
+        email: provisioned.email,
+        loginId: provisioned.loginId,
+        role: provisioned.role,
+        accountStatus: provisioned.accountStatus,
+        emailVerified: provisioned.emailVerified,
+        department: provisioned.department,
+        mustChangePassword: provisioned.mustChangePassword,
+        permissions: provisioned.permissions,
+        firestorePath: provisioned.firestorePath,
+        temporaryPassword: provisioned.temporaryPassword,
+      },
+      'Initial Super Admin account created successfully.'
+    );
+  }
+);
 
 export const syncEmailVerification = createCallable('syncEmailVerification', async (request) => {
   const caller = await requireAuth(request);

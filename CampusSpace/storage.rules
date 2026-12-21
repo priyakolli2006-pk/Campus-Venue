@@ -15,7 +15,7 @@ service firebase.storage {
     }
 
     function isSuperAdmin() {
-      return role() == 'superadmin';
+      return role() == 'superadmin' || role() == 'SUPER_ADMIN';
     }
 
     function isValidImage() {
