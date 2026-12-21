@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Phase 1 placeholder rules: deny all direct client writes by default.
+    // Detailed role-based rules will be implemented in Phase 7.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

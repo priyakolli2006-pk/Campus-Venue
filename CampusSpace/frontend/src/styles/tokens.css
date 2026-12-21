@@ -1,0 +1,28 @@
+/* CampusSpace — Forest Green & Champagne Design Tokens (Option 6) */
+
+:root {
+  --color-forest: #183A37;
+  --color-deep-green: #315C50;
+  --color-sage: #6B9080;
+  --color-champagne: #D8C3A5;
+  --color-ivory: #F8F5EF;
+
+  --color-card: #FFFEFB;
+  --color-white: #FFFFFF;
+  --color-text-primary: #183A37;
+  --color-text-secondary: #64746B;
+  --color-surface-sage: #E8EDE4;
+  --color-border: #E2E5DC;
+  --color-hover-forest: #244B43;
+
+  /* Functional Status Colours */
+  --status-success: #16A34A;
+  --status-pending: #D97706;
+  --status-occupied: #315C50;
+  --status-danger: #DC2626;
+  --status-maintenance: #EA580C;
+  --status-inactive: #94A3B8;
+
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
