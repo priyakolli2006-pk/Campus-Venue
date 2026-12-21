@@ -41,12 +41,14 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
     currentUser?.department || departments[0]?.name || ''
   );
   const [date, setDate] = useState(() => {
+    const paramDate = searchParams.get('date');
+    if (paramDate) return paramDate;
     const d = new Date();
     d.setDate(d.getDate() + 2);
     return d.toISOString().split('T')[0];
   });
-  const [startTime, setStartTime] = useState('10:00');
-  const [endTime, setEndTime] = useState('12:00');
+  const [startTime, setStartTime] = useState(searchParams.get('start') || '10:00');
+  const [endTime, setEndTime] = useState(searchParams.get('end') || '12:00');
   const [expectedParticipants, setExpectedParticipants] = useState<number>(50);
   const [purpose, setPurpose] = useState('');
   const [requiredEquipment, setRequiredEquipment] = useState<string[]>([]);

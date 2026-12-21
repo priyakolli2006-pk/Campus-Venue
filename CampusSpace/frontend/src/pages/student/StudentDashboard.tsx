@@ -9,17 +9,16 @@ import {
   Compass,
   HelpCircle,
   LayoutDashboard,
-  MapPin,
   PlusCircle,
   Search,
   User,
-  Users,
 } from 'lucide-react';
 import { DashboardLayout, type SidebarGroup } from '@/layouts/DashboardLayout';
 import { useAuth } from '@/context/AuthContext';
 import { useCampusData } from '@/context/CampusDataContext';
-import { BookingStatusBadge, VenueStatusBadge } from '@/components/shared/StatusBadge';
-import { VenueImage } from '@/components/shared/VenueImage';
+import { BookingStatusBadge } from '@/components/shared/StatusBadge';
+import { VenueCard } from '@/components/shared/VenueCard';
+import { computeVenueAvailability, toIsoDateLocal } from '@/utils/availability';
 import { DashboardHeroBanner } from '@/components/shared/DashboardHeroBanner';
 import { StatCard } from '@/components/common/StatCard';
 import { Modal } from '@/components/common/Modal';
@@ -173,44 +172,16 @@ export const StudentOverviewPage: React.FC = () => {
             View All &rarr;
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {venues.slice(0, 3).map((v) => (
-            <div
+            <VenueCard
               key={v.id}
-              className="group bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                <div className="relative">
-                  <VenueImage
-                    src={v.imageUrl}
-                    alt={`${v.name} — ${v.category} at ${v.building}`}
-                    venueName={v.name}
-                    category={v.category}
-                  />
-                  <div className="absolute top-2.5 right-2.5">
-                    <VenueStatusBadge status={v.status} />
-                  </div>
-                </div>
-                <div className="p-4">
-                  <h3 className="text-[16px] font-bold text-[#183A37]">{v.name}</h3>
-                  <p className="text-[12.5px] text-[#64746B] mt-1 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#315C50]" />
-                    {v.building}
-                  </p>
-                  <p className="text-[12.5px] text-[#64746B] mt-0.5 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-[#315C50]" />
-                    Capacity: {v.capacity}
-                  </p>
-                </div>
-              </div>
-              <div className="px-4 pb-4">
-                <Link to={`/student/book?venueId=${v.id}`}>
-                  <Button variant="primary" size="sm" fullWidth disabled={v.status === 'Maintenance'}>
-                    {v.status === 'Maintenance' ? 'Maintenance' : 'Book Venue'}
-                  </Button>
-                </Link>
-              </div>
-            </div>
+              venue={v}
+              availability={computeVenueAvailability(v, bookings, toIsoDateLocal(new Date()))}
+              selectedDate={toIsoDateLocal(new Date())}
+              detailsPath={`/venues/${v.id}`}
+              bookPath="/student/book"
+            />
           ))}
         </div>
       </div>

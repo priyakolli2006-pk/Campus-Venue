@@ -6,7 +6,6 @@ export interface LoginCredentials {
   role: UserRole;
   identifier?: string;
   department?: string;
-  fullName?: string;
   email?: string;
   password: string;
   rememberMe?: boolean;
@@ -25,6 +24,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const SESSION_KEY = 'campusspace_demo_session_v2';
 const VALID_ROLES: UserRole[] = ['student', 'faculty', 'admin', 'superadmin'];
+
+// Development-only mock credential verification (no backend auth service connected yet).
+const DEV_MOCK_PASSCODE = 'demo1234';
 
 function normalizeRole(role: unknown): UserRole | null {
   if (typeof role !== 'string') return null;
@@ -70,8 +72,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading] = useState<boolean>(false);
 
   const persistSession = (user: UserAccount, rememberMe?: boolean) => {
-    // Always clear both storages first so switching accounts never retains stale permissions.
     clearAllSessionStorage();
+    // Store only non-sensitive profile metadata; never store passwords.
     const serialized = JSON.stringify(user);
     if (rememberMe) {
       window.localStorage.setItem(SESSION_KEY, serialized);
@@ -86,88 +88,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Unsupported role selected.' };
     }
 
-    if (!creds.password || creds.password.trim().length < 4) {
-      return { ok: false, error: 'Password must be at least 4 characters.' };
+    if (!creds.password) {
+      return { ok: false, error: 'Password is required.' };
     }
 
-    if (targetRole === 'student') {
-      if (!creds.identifier?.trim() || !creds.department) {
-        return { ok: false, error: 'Student ID and Department are required.' };
-      }
-      const base = INITIAL_USERS.find((u) => u.role === 'student')!;
-      const matched: UserAccount =
-        INITIAL_USERS.find(
-          (u) => u.role === 'student' && u.identifier === creds.identifier?.trim()
-        ) || {
-          ...base,
-          role: 'student',
-          identifier: creds.identifier.trim(),
-          department: creds.department,
-        };
-      const normalizedUser: UserAccount = { ...matched, role: 'student' };
-      setCurrentUser(normalizedUser);
-      persistSession(normalizedUser, creds.rememberMe);
-      return { ok: true, user: normalizedUser };
-    }
+    let matchedAccount: UserAccount | undefined;
 
-    if (targetRole === 'faculty') {
-      if (!creds.identifier?.trim() || !creds.department) {
-        return { ok: false, error: 'Faculty ID and Department are required.' };
-      }
-      const base = INITIAL_USERS.find((u) => u.role === 'faculty')!;
-      const matched: UserAccount =
-        INITIAL_USERS.find(
-          (u) => u.role === 'faculty' && u.identifier === creds.identifier?.trim()
-        ) || {
-          ...base,
-          role: 'faculty',
-          identifier: creds.identifier.trim(),
-          department: creds.department,
-        };
-      const normalizedUser: UserAccount = { ...matched, role: 'faculty' };
-      setCurrentUser(normalizedUser);
-      persistSession(normalizedUser, creds.rememberMe);
-      return { ok: true, user: normalizedUser };
-    }
-
-    if (targetRole === 'admin') {
-      if (!creds.fullName?.trim() || !creds.email?.trim() || !creds.identifier?.trim()) {
-        return { ok: false, error: 'Full Name, College Email, and Employee ID are required.' };
-      }
-      const base = INITIAL_USERS.find((u) => u.role === 'admin')!;
-      const matched: UserAccount = {
-        ...base,
-        role: 'admin',
-        fullName: creds.fullName.trim(),
-        email: creds.email.trim(),
-        identifier: creds.identifier.trim(),
-      };
-      setCurrentUser(matched);
-      persistSession(matched, creds.rememberMe);
-      return { ok: true, user: matched };
-    }
-
-    if (targetRole === 'superadmin') {
-      if (!creds.fullName?.trim() || !creds.email?.trim() || !creds.identifier?.trim()) {
+    if (targetRole === 'student' || targetRole === 'faculty') {
+      const idTrim = creds.identifier?.trim();
+      if (!idTrim || !creds.department) {
         return {
           ok: false,
-          error: 'Full Name, Institutional Email, and Super Admin ID are required.',
+          error: `${targetRole === 'student' ? 'Student' : 'Faculty'} ID and Department are required.`,
         };
       }
-      const base = INITIAL_USERS.find((u) => u.role === 'superadmin')!;
-      const matched: UserAccount = {
-        ...base,
-        role: 'superadmin',
-        fullName: creds.fullName.trim(),
-        email: creds.email.trim(),
-        identifier: creds.identifier.trim(),
-      };
-      setCurrentUser(matched);
-      persistSession(matched, creds.rememberMe);
-      return { ok: true, user: matched };
+      matchedAccount = INITIAL_USERS.find(
+        (u) =>
+          u.identifier.toLowerCase() === idTrim.toLowerCase() &&
+          u.department === creds.department
+      );
+    } else {
+      const emailTrim = creds.email?.trim().toLowerCase();
+      const idTrim = creds.identifier?.trim().toLowerCase();
+      if (!emailTrim || !idTrim) {
+        return { ok: false, error: 'Authorized college email and ID are required.' };
+      }
+      matchedAccount = INITIAL_USERS.find(
+        (u) =>
+          u.email.toLowerCase() === emailTrim &&
+          u.identifier.toLowerCase() === idTrim
+      );
     }
 
-    return { ok: false, error: 'Unsupported role selected.' };
+    // Verify account exists, is active, password matches, and assigned role matches selected portal
+    if (
+      !matchedAccount ||
+      !matchedAccount.active ||
+      matchedAccount.role !== targetRole ||
+      creds.password !== DEV_MOCK_PASSCODE
+    ) {
+      return {
+        ok: false,
+        error: 'Invalid credentials or you are not authorized for the selected portal.',
+      };
+    }
+
+    const authenticatedUser: UserAccount = { ...matchedAccount };
+    setCurrentUser(authenticatedUser);
+    persistSession(authenticatedUser, creds.rememberMe);
+    return { ok: true, user: authenticatedUser };
   };
 
   const logout = () => {
