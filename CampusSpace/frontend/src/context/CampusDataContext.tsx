@@ -32,7 +32,7 @@ import {
   INITIAL_VENUES,
 } from '@/services/mockData';
 
-const DEMO_STORAGE_KEY = 'campusspace_demo_state_v2';
+const DEMO_STORAGE_KEY = 'campusspace_demo_state_v3';
 
 export interface CreateBookingInput {
   venueId: string;

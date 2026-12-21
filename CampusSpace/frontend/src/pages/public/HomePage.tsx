@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { useCampusData } from '@/context/CampusDataContext';
 import { VenueStatusBadge } from '@/components/shared/StatusBadge';
+import { VenueImage } from '@/components/shared/VenueImage';
 
 export const HomePage: React.FC = () => {
   const { venues, bookings, departments } = useCampusData();
@@ -144,11 +145,12 @@ export const HomePage: React.FC = () => {
                 className="group bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] overflow-hidden flex flex-col justify-between shadow-[0_2px_10px_rgba(24,58,55,0.04)]"
               >
                 <div>
-                  <div className="h-44 overflow-hidden bg-[#E8EDE4] relative">
-                    <img
-                      src={v.imageUrl || '/images/campus-hero.jpg'}
-                      alt={v.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  <div className="relative">
+                    <VenueImage
+                      src={v.imageUrl}
+                      alt={`${v.name} — ${v.category} at ${v.building}`}
+                      venueName={v.name}
+                      category={v.category}
                     />
                     <div className="absolute top-3 right-3">
                       <VenueStatusBadge status={v.status} />

@@ -7,6 +7,7 @@ import timeGridPlugin from '@fullcalendar/react/timegrid';
 import { useCampusData } from '@/context/CampusDataContext';
 import { useAuth } from '@/context/AuthContext';
 import { VenueStatusBadge } from '@/components/shared/StatusBadge';
+import { VenueImage } from '@/components/shared/VenueImage';
 import { Button } from '@/components/ui/Button';
 
 export const VenueDetailsPage: React.FC = () => {
@@ -52,14 +53,15 @@ export const VenueDetailsPage: React.FC = () => {
 
         {/* Header Card */}
         <div className="bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-4 h-56 lg:h-auto bg-[#E8EDE4]">
-            <img
-              src={venue.imageUrl || '/images/campus-hero.jpg'}
-              alt={venue.name}
-              className="w-full h-full object-cover"
+          <div className="lg:col-span-5 flex items-center bg-[#E8EDE4]">
+            <VenueImage
+              src={venue.imageUrl}
+              alt={`${venue.name} — ${venue.category} at ${venue.building}`}
+              venueName={venue.name}
+              category={venue.category}
             />
           </div>
-          <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <span className="text-[12px] font-bold uppercase tracking-wider text-[#315C50]">

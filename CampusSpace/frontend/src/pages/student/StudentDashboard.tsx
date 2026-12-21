@@ -19,6 +19,7 @@ import { DashboardLayout, type SidebarGroup } from '@/layouts/DashboardLayout';
 import { useAuth } from '@/context/AuthContext';
 import { useCampusData } from '@/context/CampusDataContext';
 import { BookingStatusBadge, VenueStatusBadge } from '@/components/shared/StatusBadge';
+import { VenueImage } from '@/components/shared/VenueImage';
 import { DashboardHeroBanner } from '@/components/shared/DashboardHeroBanner';
 import { StatCard } from '@/components/common/StatCard';
 import { Modal } from '@/components/common/Modal';
@@ -179,11 +180,12 @@ export const StudentOverviewPage: React.FC = () => {
               className="group bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] overflow-hidden flex flex-col justify-between"
             >
               <div>
-                <div className="h-36 overflow-hidden bg-[#E8EDE4] relative">
-                  <img
-                    src={v.imageUrl || '/images/campus-hero.jpg'}
-                    alt={v.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                <div className="relative">
+                  <VenueImage
+                    src={v.imageUrl}
+                    alt={`${v.name} — ${v.category} at ${v.building}`}
+                    venueName={v.name}
+                    category={v.category}
                   />
                   <div className="absolute top-2.5 right-2.5">
                     <VenueStatusBadge status={v.status} />

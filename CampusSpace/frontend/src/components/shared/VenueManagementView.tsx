@@ -19,6 +19,15 @@ export const VenueManagementView: React.FC = () => {
   const [deptOwner, setDeptOwner] = useState(departments[0]?.name || '');
   const [equipmentStr, setEquipmentStr] = useState('4K Projector, Wireless Mic');
 
+  const categoryImageMap: Record<VenueCategory, string> = {
+    'Seminar Hall': '/campus/venues/seminar-hall.webp',
+    Auditorium: '/campus/venues/auditorium.webp',
+    'Conference Room': '/campus/venues/conference-room.webp',
+    'Meeting Room': '/campus/venues/meeting-hall.webp',
+    Laboratory: '/campus/venues/computer-lab.webp',
+    'Sports Facility': '/campus/venues/sports-room.webp',
+  };
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !building.trim()) return;
@@ -37,7 +46,7 @@ export const VenueManagementView: React.FC = () => {
         equipment: equipmentStr.split(',').map((s) => s.trim()).filter(Boolean),
         rules: ['Standard campus venue usage guidelines apply.'],
         departmentOwner: deptOwner,
-        imageUrl: '/images/seminar-hall.jpg',
+        imageUrl: categoryImageMap[category],
       },
       currentUser?.fullName || 'Admin',
       currentUser?.role || 'admin'

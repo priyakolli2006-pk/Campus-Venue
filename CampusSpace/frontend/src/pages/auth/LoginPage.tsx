@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -60,6 +60,13 @@ interface LoginPageProps {
 export const LoginPage: React.FC<LoginPageProps> = ({ initialRole }) => {
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole || 'student');
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (initialRole) {
+      setSelectedRole(initialRole);
+      setError('');
+    }
+  }, [initialRole]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [rememberMe, setRememberMe] = useState(true);

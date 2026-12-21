@@ -5,6 +5,7 @@ import { useCampusData } from '@/context/CampusDataContext';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { VenueStatusBadge } from '@/components/shared/StatusBadge';
+import { VenueImage } from '@/components/shared/VenueImage';
 import type { VenueCategory, VenueStatus } from '@/types';
 
 const CATEGORIES: ('All' | VenueCategory)[] = [
@@ -161,11 +162,12 @@ export const VenuesPage: React.FC = () => {
                   className="group border border-[#E2E5DC] rounded-[12px] bg-[#FFFEFB] overflow-hidden flex flex-col justify-between shadow-[0_2px_10px_rgba(24,58,55,0.04)] hover:-translate-y-0.5 transition-all duration-200"
                 >
                   <div>
-                    <div className="h-44 overflow-hidden bg-[#E8EDE4] relative">
-                      <img
-                        src={venue.imageUrl || '/images/campus-hero.jpg'}
-                        alt={venue.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    <div className="relative">
+                      <VenueImage
+                        src={venue.imageUrl}
+                        alt={`${venue.name} — ${venue.category} at ${venue.building}`}
+                        venueName={venue.name}
+                        category={venue.category}
                       />
                       <div className="absolute top-3 right-3">
                         <VenueStatusBadge status={venue.status} />

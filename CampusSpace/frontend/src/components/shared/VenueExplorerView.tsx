@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { MapPin, Search, Users, Wrench } from 'lucide-react';
 import { useCampusData } from '@/context/CampusDataContext';
 import { VenueStatusBadge } from '@/components/shared/StatusBadge';
+import { VenueImage } from '@/components/shared/VenueImage';
 import { Button } from '@/components/ui/Button';
 import type { VenueCategory, VenueStatus } from '@/types';
 
@@ -77,11 +78,12 @@ export const VenueExplorerView: React.FC<VenueExplorerViewProps> = ({ bookPath }
             className="group bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] overflow-hidden flex flex-col justify-between shadow-[0_2px_8px_rgba(24,58,55,0.04)]"
           >
             <div>
-              <div className="h-40 overflow-hidden bg-[#E8EDE4] relative">
-                <img
-                  src={venue.imageUrl || '/images/campus-hero.jpg'}
-                  alt={venue.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              <div className="relative">
+                <VenueImage
+                  src={venue.imageUrl}
+                  alt={`${venue.name} — ${venue.category} at ${venue.building}`}
+                  venueName={venue.name}
+                  category={venue.category}
                 />
                 <div className="absolute top-3 right-3">
                   <VenueStatusBadge status={venue.status} />

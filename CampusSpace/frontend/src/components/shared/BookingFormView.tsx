@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCampusData } from '@/context/CampusDataContext';
 import { Button } from '@/components/ui/Button';
+import { VenueImage } from '@/components/shared/VenueImage';
 
 interface BookingFormViewProps {
   successRedirectPath: string;
@@ -158,6 +159,27 @@ export const BookingFormView: React.FC<BookingFormViewProps> = ({
         onSubmit={handleSubmit}
         className="bg-[#FFFEFB] border border-[#E2E5DC] rounded-[12px] p-6 space-y-5"
       >
+        {selectedVenue && (
+          <div className="bg-[#F8F5EF] border border-[#E2E5DC] rounded-[10px] p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <div className="sm:col-span-4 rounded-[8px] overflow-hidden">
+              <VenueImage
+                src={selectedVenue.imageUrl}
+                alt={`${selectedVenue.name} — ${selectedVenue.category}`}
+                venueName={selectedVenue.name}
+                category={selectedVenue.category}
+              />
+            </div>
+            <div className="sm:col-span-8">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#315C50]">
+                Selected Venue Preview · {selectedVenue.category}
+              </p>
+              <h2 className="text-[17px] font-bold text-[#183A37]">{selectedVenue.name}</h2>
+              <p className="text-[13px] text-[#64746B] mt-0.5">
+                {selectedVenue.building} · {selectedVenue.floor} · Max Capacity: {selectedVenue.capacity} Seats
+              </p>
+            </div>
+          </div>
+        )}
         {(error || venueUnderMaintenance || capacityExceeded || liveConflict) && (
           <div className="p-3.5 rounded-[8px] bg-[#FEE2E2] border border-[#DC2626]/30 text-[#DC2626] text-[13.5px] space-y-1">
             {error && (

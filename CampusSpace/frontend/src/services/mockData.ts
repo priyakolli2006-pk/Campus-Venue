@@ -174,7 +174,7 @@ export const INITIAL_VENUES: Venue[] = [
       'AV equipment must be powered down after event completion.',
     ],
     departmentOwner: 'Computer Science & Engineering',
-    imageUrl: '/images/seminar-hall.jpg',
+    imageUrl: '/campus/venues/seminar-hall.webp',
   },
   {
     id: 'ven-aud-main',
@@ -194,7 +194,7 @@ export const INITIAL_VENUES: Venue[] = [
       'Fire exits must remain unobstructed throughout the event.',
     ],
     departmentOwner: 'Central Campus Administration',
-    imageUrl: '/images/main-auditorium.jpg',
+    imageUrl: '/campus/venues/auditorium.webp',
   },
   {
     id: 'ven-conf-204',
@@ -214,7 +214,7 @@ export const INITIAL_VENUES: Venue[] = [
       'Reserved primarily for faculty reviews and committee meetings.',
     ],
     departmentOwner: 'School of Management',
-    imageUrl: '/images/conference-room.jpg',
+    imageUrl: '/campus/venues/conference-room.webp',
   },
   {
     id: 'ven-lab-ai',
@@ -234,7 +234,7 @@ export const INITIAL_VENUES: Venue[] = [
       'External hardware requires prior lab-in-charge clearance.',
     ],
     departmentOwner: 'Computer Science & Engineering',
-    imageUrl: '/images/computer-lab.jpg',
+    imageUrl: '/campus/venues/computer-lab.webp',
   },
   {
     id: 'ven-meet-102',
@@ -252,7 +252,7 @@ export const INITIAL_VENUES: Venue[] = [
     rules: ['Quiet zone — keep corridor doors closed during sessions.'],
     departmentOwner: 'Electronics & Communication',
     maintenanceNote: 'Projector lamp replacement scheduled until tomorrow.',
-    imageUrl: '/images/conference-room.jpg',
+    imageUrl: '/campus/venues/meeting-hall.webp',
   },
   {
     id: 'ven-sport-indoor',
@@ -272,7 +272,7 @@ export const INITIAL_VENUES: Venue[] = [
       'First-aid kit must be verified with sports desk before tournaments.',
     ],
     departmentOwner: 'Physical Education & Sports',
-    imageUrl: '/images/campus-hero.jpg',
+    imageUrl: '/campus/venues/sports-room.webp',
   },
 ];
 
